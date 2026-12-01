@@ -1,7 +1,5 @@
 # Hotel Reservation System
 
-Java Programming II final project — Team 5.
-
 A JavaFX desktop application for managing hotel rooms, customers, reservations,
 payments, check-in/check-out, and extra services. Data is stored locally in
 SQLite through JDBC, so no database server is required.
