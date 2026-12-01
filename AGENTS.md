@@ -1,0 +1,433 @@
+# AGENTS.md
+
+Working rules for everyone — human or AI — contributing to the Hotel Reservation
+System.
+
+Read these files before changing code:
+
+1. [`plan.md`](plan.md) — approved requirements, architecture, schema, and work
+   split. It is the single source of truth.
+2. [`docs/contracts.md`](docs/contracts.md) — exact shared APIs, enum values,
+   permissions, and cross-feature rules.
+3. This file — workflow, ownership, and definition of done.
+
+If a request conflicts with `plan.md` or `docs/contracts.md`, stop and ask the
+project lead. Do not silently redesign the project.
+
+---
+
+## 1. Current phase
+
+The shared foundation is complete. The ten feature implementations are empty on
+purpose. Each feature owner fills in their own files.
+
+Do not add business logic to another owner's feature files without explicit
+coordination. Do not replace a feature skeleton with a different package or
+class name.
+
+The build must stay green after every change:
+
+```powershell
+.\mvnw.cmd clean test
+```
+
+---
+
+## 2. Golden rules
+
+1. **Never commit feature work directly to `main`.** The initial scaffold commit
+   is the only bootstrap exception. Use a branch and pull request afterwards.
+2. **Never rewrite or force-push shared history.**
+3. **Do not edit another member's feature without asking.** Shared foundation
+   files may be changed only when the change is genuinely shared and reviewed.
+4. **Do not change the approved architecture.** Views → services → repositories
+   → SQLite. No shortcuts through the layers.
+5. **Do not change the schema casually.** `sql/schema.sql` is the single source
+   of truth. Schema changes require lead approval and updates to the ERD,
+   contracts, repositories, and tests.
+6. **Do not add dependencies without approval.** The approved stack is Java 17,
+   JavaFX, SQLite JDBC, JUnit 5, and the Maven plugins in `pom.xml`.
+7. **No plain-text passwords.** Never store, log, print, or return a password.
+8. **No SQL string concatenation.** Use `PreparedStatement` for every query.
+9. **No JavaFX imports in services or repositories. No `java.sql` imports in
+   views.** Respect the layer boundaries.
+10. **Do not swallow exceptions.** Convert SQL failures to `StorageException`,
+    throw custom runtime exceptions from services, and show readable alerts in
+    views.
+11. **Do not commit generated files.** `target/`, `data/*.db`, logs, and local
+    IDE state are ignored.
+12. **Never invent requirements.** Ask instead of guessing when a business rule
+    is unclear.
+
+---
+
+## 3. Ownership map
+
+| # | Feature | Owner | Files |
+|---|---|---|---|
+| 1 | Authentication | TBD | `hotel.auth.AuthService`, `PasswordUtil`, `Session`; `hotel.gui.LoginView`; `InvalidLoginException` |
+| 2 | Authorization | TBD | `hotel.model.enums.Role`, `Permission`; `hotel.auth.AuthorizationService`; `hotel.gui.MainView`; `UnauthorizedException` |
+| 3 | Users | TBD | `Person`, `User`, `Admin`, `Receptionist`; `UserService`; `JdbcUserRepository`; `UserView` |
+| 4 | Customers | TBD | `Customer`; `CustomerService`; `JdbcCustomerRepository`; `CustomerView`; `DuplicateRecordException` |
+| 5 | Rooms | TBD | `Room`, `SingleRoom`, `DoubleRoom`, `Suite`, `RoomType`, `RoomStatus`; `RoomService`; `JdbcRoomRepository`; `RoomView` |
+| 6 | Reservations | TBD | `Reservation`, `ReservationStatus`; `ReservationService`; `JdbcReservationRepository`; `ReservationView`; `RoomNotAvailableException` |
+| 7 | Payments | TBD | `Payment`, `CashPayment`, `CardPayment`, `PaymentMethod`; `PaymentService`; `JdbcPaymentRepository`; `PaymentView`; `InvalidPaymentException` |
+| 8 | Check-in/out | TBD | `StayService`; `CheckInOutView`; `InvalidOperationException` |
+| 9 | Reports/dashboard | TBD | `ReportService`; `DashboardView` |
+| 10 | Extra services | TBD | `ExtraService`, `FoodService`, `LaundryService`, `ServiceOrder`; `ServiceOrderService`; `JdbcServiceOrderRepository`; `ExtraServiceView` |
+
+Shared foundation files are owned by the project lead:
+
+- `pom.xml`, `mvnw*`, `.mvn/`, `.gitignore`, `.gitattributes`, `.editorconfig`
+- `.vscode/`, `.github/`, `scripts/`
+- `sql/schema.sql`
+- `DBConnection`, `Repository<T>`
+- `Validator`, `DateUtil`
+- all nine exception classes
+- `AlertHelper`, `style.css`, `Main`
+- `README.md`, `AGENTS.md`, `docs/`
+
+If a shared file needs a change, describe the reason in the pull request and ask
+the lead to review it.
+
+---
+
+## 4. Implementation order
+
+Use this dependency order:
+
+1. Feature 2: `Role` and `Permission` enums.
+2. Feature 3: `Person` → `User` → `Admin`/`Receptionist`, then
+   `JdbcUserRepository`.
+3. Feature 1: `PasswordUtil` → `Session` → `AuthService`.
+4. Feature 2: `AuthorizationService`.
+5. Features 4–10 in parallel, following `docs/contracts.md`.
+
+Reasons:
+
+- Feature 1 needs the `User` hierarchy and user repository.
+- Feature 2's permission checks need `Session`, which Feature 1 builds.
+- Every mutating service needs `AuthorizationService`.
+- Feature 10 needs a working `Reservation` and `JdbcReservationRepository`.
+- Feature 8 needs reservations, rooms, payments, and service orders.
+
+Do not introduce service-to-service cycles. If two services need the same rule,
+move the rule to a shared helper or ask the lead to adjust the contract.
+
+---
+
+## 5. Package and layer rules
+
+| Package | May depend on | Must not depend on |
+|---|---|---|
+| `hotel.model` | `hotel.model.enums` | services, repositories, JavaFX, JDBC |
+| `hotel.model.enums` | JDK | everything else |
+| `hotel.auth` | models, `Repository<T>`, exceptions, util | JavaFX, `java.sql`, concrete JDBC repos |
+| `hotel.repository` | models | services, JavaFX, JDBC |
+| `hotel.repository.jdbc` | models, `Repository<T>`, `DBConnection`, exceptions | services, JavaFX |
+| `hotel.service` | models, `Repository<T>`, `AuthorizationService`, exceptions, util | JavaFX, `java.sql`, concrete JDBC repos |
+| `hotel.gui` | services, models, `AlertHelper`, JavaFX | `java.sql`, repositories, `DBConnection` |
+| `hotel.util` | JDK, exceptions | services, repositories, JavaFX |
+| `hotel.exception` | JDK | project code |
+
+Services receive repository interfaces through constructors. Concrete JDBC
+classes are wired only at the application entry point or in tests.
+
+---
+
+## 6. Coding standards
+
+- Java 17 language level. Do not use preview features.
+- Package names are lower-case; class names are PascalCase; methods and fields
+  are camelCase.
+- Four-space indentation, UTF-8, LF line endings, final newline.
+- Keep fields private. Use getters and validated setters.
+- Prefer `Optional<T>` for lookups that may be absent; never return `null` for
+  collections or optionals.
+- Use `LocalDate` for stay dates and `LocalDateTime` for payment timestamps.
+- Money uses `double` and is rounded to two decimals at service boundaries.
+- Every public class, method, and non-obvious block gets a short Javadoc or
+  comment. Do not add noise comments that repeat the code.
+- Override `toString()` on the main model classes for debugging.
+- Use meaningful exception messages that a receptionist could read.
+- No `System.out.println` in application code. Use alerts for users and tests
+  for verification.
+- No wildcard imports.
+- No dead code or commented-out blocks in a pull request.
+
+---
+
+## 7. Database rules
+
+- `sql/schema.sql` is the only schema definition.
+- The schema is idempotent. Do not add a migration framework.
+- To reset during development: stop the app, delete `data/hotel.db`, restart.
+- Enable `PRAGMA foreign_keys = ON` on every connection. `DBConnection` already
+  does this; do not create raw connections elsewhere.
+- Use `DBConnection.getConnection()` in repositories.
+- Use try-with-resources for every `Connection`, `PreparedStatement`, and
+  `ResultSet`.
+- Map SQL rows to model objects in the repository, not in services or views.
+- Translate `SQLException` to `StorageException` with a useful message.
+- `rooms.room_number` is the integer primary key. The `Repository<T>` id for a
+  room is its room number.
+- `add(...)` populates the generated id on the model object when the table uses
+  `AUTOINCREMENT`.
+- Do not store passwords, card numbers, or other secrets in logs or the
+  database. Only the last four card digits may be stored.
+- Do not add audit columns or new tables without lead approval.
+
+Schema checklist for an approved change:
+
+1. Update `sql/schema.sql`.
+2. Update `docs/erd.md` and `docs/contracts.md`.
+3. Update affected repository mappings.
+4. Add or adjust schema tests.
+5. Delete the local database and rerun `.\mvnw.cmd clean test`.
+
+---
+
+## 8. Authentication and authorization
+
+- Password format: SHA-256 over `salt + password`, UTF-8, lower-case hex.
+- Salt: 16 random bytes from `SecureRandom`, lower-case hex, 32 characters.
+- Verify with `MessageDigest.isEqual`.
+- Never implement a "remember password" or password logging feature.
+- Lock a username for 30 seconds after three failed attempts. The counter is
+  in memory and resets on successful login or application restart.
+- `Session` stores the logged-in `User`. Logout must call `Session.clear()`.
+- Every mutating service method calls `AuthorizationService.check(permission)`.
+- GUI code may hide controls with `hasPermission(...)`, but hiding is not a
+  security boundary.
+- The default admin is `admin` / `admin123`. Do not create additional default
+  accounts.
+
+Permission matrix: see `docs/contracts.md` section 3. Do not invent permissions;
+add one only with lead approval and update the matrix, enum, tests, and GUI.
+
+---
+
+## 9. Business rules that must not drift
+
+- Overlap: `newCheckIn < existingCheckOut && newCheckOut > existingCheckIn` for
+  the same room, ignoring `CANCELLED` reservations and the reservation being
+  updated.
+- A room in `MAINTENANCE` cannot be booked.
+- Creating a reservation sets `CONFIRMED` and `totalPrice =
+  room.calculatePrice(nights)`.
+- Room price multipliers: Single ×1.00, Double ×1.20, Suite ×1.50.
+- Cancellation is allowed only from `CONFIRMED`; it sets `CANCELLED`.
+- Check-in is allowed only from `CONFIRMED`; it sets `CHECKED_IN` and the room
+  to `OCCUPIED`.
+- Check-out is allowed only from `CHECKED_IN`; it sets `CHECKED_OUT` and the
+  room to `AVAILABLE`.
+- Payment amount must be positive and must not exceed the outstanding balance.
+- Final bill = `reservation.totalPrice + sum(service_orders.charge)`.
+- A reservation is paid when total payments cover the final bill.
+- Deleting a customer or room is blocked when any reservation references it.
+- Check-in/check-out status transitions are enforced; today's date is not a
+  hard block. The GUI may warn.
+- Service orders store `service_type`, `item_name`, `quantity`, and `charge`.
+  The unit price is derived from the `ExtraService` pricing model; there is no
+  `unit_price` column.
+
+When in doubt, write the rule as a test first.
+
+---
+
+## 10. JavaFX rules
+
+- JavaFX only; no FXML requirement.
+- `Main` owns the primary `Stage`.
+- `LoginView` and `MainView` are wired by Features 1 and 2.
+- Views receive services through constructors. No static service locators.
+- Use `AlertHelper` for information, warning, error, and confirmation dialogs.
+- Use style classes from `src/main/resources/css/style.css`; add reusable styles
+  there instead of inline CSS.
+- Keep database work on the JavaFX application thread unless a feature
+  explicitly introduces background work.
+- Catch custom runtime exceptions and show a readable alert; never let a stack
+  trace reach the user.
+- Do not block the UI with long loops. Foundation-scale data is small, but keep
+  queries bounded.
+- Do not hard-code colors or fonts in views when a shared style exists.
+- Every view must be reachable from `MainView` and respect permissions.
+
+---
+
+## 11. Testing rules
+
+- JUnit 5 only.
+- Every feature adds tests for its service rules.
+- Use a temporary database via `@TempDir` and the `hotel.db.path` system
+  property. Never test against `data/hotel.db`.
+- Tests must be deterministic: no dependency on today's date unless the rule is
+  explicitly about today. Use fixed dates where possible.
+- Prefer testing services with in-memory/fake repositories or temporary SQLite
+  repositories. Do not test JavaFX controls unless UI testing is approved.
+- Cover both the happy path and the rejection path.
+- Run `.\mvnw.cmd clean test` before every commit and before requesting review.
+- A feature is not complete while any test fails.
+
+Minimum test cases by feature:
+
+| Feature | Required cases |
+|---|---|
+| 1 Authentication | correct login, wrong password, unknown user, lockout after three failures, successful login resets counter |
+| 2 Authorization | each role's permission set, `check` throws for missing permission, no session throws |
+| 3 Users | create, duplicate username rejected, update, reset password, cannot delete self |
+| 4 Customers | create, duplicate national ID rejected, search, delete blocked by reservation |
+| 5 Rooms | polymorphic prices, filters, sort, delete blocked when reserved |
+| 6 Reservations | total price, overlap rejected, adjacent dates allowed, cancellation rules |
+| 7 Payments | cash/card validation, overpayment rejected, paid status, void permission |
+| 8 Check-in/out | valid transitions, invalid transitions, room status updates, final bill |
+| 9 Reports | room counts, today's check-ins, revenue per day, occupancy |
+| 10 Extra services | food/laundry charges, quantity update, remove order, service total |
+
+---
+
+## 12. Git workflow
+
+### Bootstrap exception
+
+The initial foundation commit is on `main` so everyone can clone a working
+project. After that, no direct feature commits to `main`.
+
+### Branches
+
+```text
+feature/<number>-<short-name>     e.g. feature/06-reservations
+fix/<short-name>
+docs/<short-name>
+chore/<short-name>
+```
+
+Create from the latest `main`:
+
+```powershell
+git switch main
+git pull
+git switch -c feature/06-reservations
+```
+
+### Commits
+
+Use descriptive imperative messages:
+
+```text
+feat(rooms): add polymorphic price calculation
+fix(auth): reset lockout counter after success
+test(reservations): reject overlapping stays
+docs(readme): document database reset
+chore(build): pin Maven wrapper to 3.9.9
+```
+
+Keep each commit focused. Do not mix formatting-only changes with behavior
+changes.
+
+### Pull requests
+
+Before opening a PR:
+
+1. Rebase or merge the latest `main` into your branch.
+2. Resolve conflicts carefully; preserve both features.
+3. Run `.\mvnw.cmd clean test`.
+4. Confirm no generated files or local databases are staged.
+5. Describe what changed, how it was tested, and any contract impact.
+
+Review checklist:
+
+- [ ] Layer boundaries respected.
+- [ ] Permissions checked in the service layer.
+- [ ] Inputs validated with shared utilities.
+- [ ] SQL parameterized and resources closed.
+- [ ] Business rules match `docs/contracts.md`.
+- [ ] Tests added and passing.
+- [ ] No unrelated or generated files.
+- [ ] No secrets, passwords, or card numbers.
+- [ ] Documentation updated if a contract changed.
+
+Never force-push `main` or a shared feature branch. Never delete another
+member's branch or commits.
+
+---
+
+## 13. Definition of done
+
+A feature is done when:
+
+- All its planned classes exist and compile.
+- The model, repository, service, and view are connected end to end.
+- Service-layer permission checks are present for every mutation.
+- Validation and custom exceptions are used consistently.
+- Tests cover the rules listed in section 11 and pass.
+- The feature is reachable from the GUI and handles errors with `AlertHelper`.
+- The owner has captured screenshots for the report.
+- The owner has updated the relevant docs if a shared contract changed.
+- `.\mvnw.cmd clean test` passes on a clean checkout.
+- A reviewer has approved the pull request.
+
+---
+
+## 14. Handoff report template
+
+When finishing a feature or asking another member to continue, report:
+
+```text
+Feature:
+Branch:
+What is implemented:
+Files added/changed:
+Shared contracts touched:
+How to test:
+Test results:
+Known limitations:
+Screenshots:
+Next step:
+```
+
+Do not claim a feature is complete without command output or a test result that
+supports the claim.
+
+---
+
+## 15. Commands
+
+```powershell
+# Environment check
+.\scripts\verify-env.ps1
+
+# Build and test
+.\mvnw.cmd clean test
+
+# Run the JavaFX application
+.\mvnw.cmd javafx:run
+
+# Compile only
+.\mvnw.cmd -q -DskipTests compile
+
+# Check what will be committed
+git status
+git diff --stat
+```
+
+Maven Wrapper version: 3.9.9. Java: 17. JavaFX: 17.0.13. SQLite JDBC:
+3.46.1.3. JUnit: 5.10.2.
+
+---
+
+## 16. Decision log
+
+| Date | Decision | Status |
+|---|---|---|
+| Foundation | Six-table schema, SQLite, no server | Approved in `plan.md` |
+| Foundation | Repository interface is `Repository<T>` with `add/getAll/getById/update/delete` | Approved |
+| Foundation | Default admin uses fixed salt and documented SHA-256 contract | Approved |
+| Foundation | Feature files start empty; feature owners implement them | Approved |
+| Foundation | No migration framework; delete `data/hotel.db` to reset | Approved |
+| Foundation | Customer/room deletion blocked by any reservation | Approved |
+| Foundation | Check-in/out enforced by status only, not today's date | Approved |
+| Foundation | Login lockout is in-memory, 3 failures, 30 seconds | Approved |
+
+If a decision above is challenged, the project lead resolves it and updates
+`docs/contracts.md` and this log. Do not change behavior silently.
