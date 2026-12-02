@@ -146,19 +146,20 @@ Tell the project lead which feature number and name you own and which branch you
 will use. Do not guess your feature or branch. The full branch table is in
 [`AGENTS.md`](AGENTS.md#0-start-here-member-onboarding).
 
-### 4. Create your branch
+### 4. Switch to your branch
 
-```powershell
-git switch -c feature/06-reservations
-```
-
-If the branch already exists, fetch and switch to it instead of creating a
-duplicate:
+All ten Phase A branches already exist on `origin`. Fetch and switch to yours:
 
 ```powershell
 git fetch origin
 git switch feature/06-reservations
 git pull --ff-only
+```
+
+Only create the branch if it does not exist yet:
+
+```powershell
+git switch -c feature/06-reservations
 ```
 
 ### 5. Implement your Phase A work

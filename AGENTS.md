@@ -19,7 +19,8 @@ project lead. Do not silently redesign the project.
 ## 0. Start here: member onboarding
 
 Before editing, read `AGENTS.md`, `PLAN.md`, `docs/contracts.md`, and
-`README.md`. Then ask the member these questions and wait for the answers:
+`README.md`, and load the matching skill from `.agents/skills/` when the task
+calls for one. Then ask the member these questions and wait for the answers:
 
 1. Which feature number and name are you responsible for?
 2. Which branch are you using or creating?
