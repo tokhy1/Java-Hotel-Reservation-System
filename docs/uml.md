@@ -21,6 +21,9 @@ classDiagram
         +getName() String
         +getPhone() String
         +getEmail() String
+        +setName(name: String) void
+        +setPhone(phone: String) void
+        +setEmail(email: String) void
         +toString() String
     }
 
@@ -29,6 +32,8 @@ classDiagram
         -address: String
         +getNationalId() String
         +getAddress() String
+        +setNationalId(nationalId: String) void
+        +setAddress(address: String) void
     }
 
     class User {
@@ -38,6 +43,10 @@ classDiagram
         -salt: String
         -role: Role
         +getUsername() String
+        +setUsername(username: String) void
+        +getPasswordHash() String
+        +getSalt() String
+        +setCredentials(hash: String, salt: String) void
         +getRole() Role
         +getPermissions() Set~Permission~
     }
@@ -58,7 +67,12 @@ classDiagram
         -status: RoomStatus
         +calculatePrice(nights: int) double
         +getRoomNumber() int
+        +getFloor() int
+        +getPricePerNight() double
         +getStatus() RoomStatus
+        +getType() RoomType
+        +setPricePerNight(price: double) void
+        +setStatus(status: RoomStatus) void
     }
 
     class SingleRoom {
@@ -81,8 +95,17 @@ classDiagram
         -checkOut: LocalDate
         -status: ReservationStatus
         -totalPrice: double
+        +getCustomer() Customer
+        +getRoom() Room
+        +getCustomerId() int
+        +getRoomNumber() int
+        +getCheckIn() LocalDate
+        +getCheckOut() LocalDate
         +getNights() int
         +getStatus() ReservationStatus
+        +setStayDates(checkIn: LocalDate, checkOut: LocalDate) void
+        +setStatus(status: ReservationStatus) void
+        +setTotalPrice(totalPrice: double) void
     }
 
     class Payment {
@@ -92,6 +115,11 @@ classDiagram
         -amount: double
         -method: PaymentMethod
         -paymentDate: LocalDateTime
+        +getAmount() double
+        +getMethod() PaymentMethod
+        +getPaymentDate() LocalDateTime
+        +setAmount(amount: double) void
+        +setPaymentDate(paymentDate: LocalDateTime) void
         +processPayment() void
     }
 
@@ -101,6 +129,8 @@ classDiagram
 
     class CardPayment {
         -cardLast4: String
+        +getCardLast4() String
+        +setCardLast4(cardLast4: String) void
         +processPayment() void
     }
 
@@ -110,6 +140,8 @@ classDiagram
         -unitPrice: double
         +calculateCharge(quantity: int) double
         +getServiceType() String
+        +getUnitPrice() double
+        +setUnitPrice(unitPrice: double) void
     }
 
     class FoodService {
@@ -127,7 +159,13 @@ classDiagram
         -itemName: String
         -quantity: int
         -charge: double
+        +getReservationId() int
+        +getServiceType() String
+        +getItemName() String
+        +getQuantity() int
         +getCharge() double
+        +setQuantity(quantity: int) void
+        +setCharge(charge: double) void
     }
 
     class Role {
@@ -408,6 +446,11 @@ show an alert through `AlertHelper`.
 ---
 
 ## 5. Class inventory
+
+Shared contract classes (all enums and models, `PasswordUtil`, `Session`,
+`AuthorizationService`, and all nine exceptions) are already implemented on
+`main`. The owner column records the feature that owns the behavior; the
+remaining work for that feature is its repository, service, and view.
 
 | Package | Planned classes / interfaces | Owner |
 |---|---|---|

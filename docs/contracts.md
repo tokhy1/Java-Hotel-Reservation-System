@@ -222,24 +222,127 @@ columns store ISO-8601 text.
 
 ## 9. Model contracts
 
+### 9.1 Shared rules
+
 - All fields are private.
 - Constructors accept all persisted fields; a new record may use id `0`.
 - Getters and validated setters follow JavaBean naming.
 - There is no setter for a plain-text password.
-- Money uses `double`, rounded to two decimals at the service boundary.
+- Money uses `double`, rounded to two decimals by the model or service.
 - `toString()` is overridden on the main model classes.
 - `Person` and `User` are abstract.
+- Validation failures throw `InvalidInputException`; invalid payment data
+  throws `InvalidPaymentException` from `processPayment()`.
+
+### 9.2 People and staff
+
+```java
+Customer(int id, String name, String phone, String email,
+         String nationalId, String address)
+
+Admin(int id, String name, String phone, String email,
+      String username, String passwordHash, String salt)
+Admin(int id, String name, String phone, String email, String username)
+
+Receptionist(int id, String name, String phone, String email,
+             String username, String passwordHash, String salt)
+Receptionist(int id, String name, String phone, String email, String username)
+```
+
+- `User` exposes `getUsername()`, `setUsername(...)`, `getPasswordHash()`,
+  `getSalt()`, `setCredentials(hash, salt)`, and `getRole()`.
+- `User.setCredentials(hash, salt)` is the only way to store credentials.
+- The constructors without a hash and salt create a new staff account whose
+  credentials are set later by `UserService.addUser(...)`.
 - `User.getPermissions()` returns `Set<Permission>`.
-- `Room.calculatePrice(int nights)` returns `double`.
+- `Admin` holds every permission. `Receptionist` holds only the permissions in
+  section 3.
+
+### 9.3 Rooms
+
+```java
+SingleRoom(int roomNumber, int floor, double pricePerNight, RoomStatus status)
+DoubleRoom(int roomNumber, int floor, double pricePerNight, RoomStatus status)
+Suite(int roomNumber, int floor, double pricePerNight, RoomStatus status)
+```
+
+- `Room` exposes `getRoomNumber()`, `setRoomNumber(...)`, `getFloor()`,
+  `setFloor(...)`, `getPricePerNight()`, `setPricePerNight(...)`,
+  `getStatus()`, `setStatus(...)`, and `getType()`.
+- `Room.calculatePrice(int nights)` returns `double`:
   - `SingleRoom`: base price × nights.
   - `DoubleRoom`: base price × 1.20 × nights.
   - `Suite`: base price × 1.50 × nights.
-- `Payment.processPayment()` returns `void` and throws
-  `InvalidPaymentException` for invalid payment data.
-- `ExtraService.calculateCharge(int quantity)` returns `double` and uses the
-  unit price held by the service object.
+
+### 9.4 Reservations
+
+```java
+Reservation(int id, Customer customer, Room room,
+            LocalDate checkIn, LocalDate checkOut,
+            ReservationStatus status, double totalPrice)
+
+Reservation(Customer customer, Room room,
+            LocalDate checkIn, LocalDate checkOut)
+```
+
+- The second constructor creates a `CONFIRMED` reservation and stores
+  `room.calculatePrice(nights)` in `totalPrice`.
+- `Reservation` stores the full `Customer` and `Room` objects. Repository code
+  loads them by joining `customers` and `rooms`.
+- Convenience getters `getCustomerId()` and `getRoomNumber()` return the stored
+  identifiers.
+- `getNights()` returns the positive night count.
+- `setStayDates(checkIn, checkOut)` validates both dates together. Use it when
+  both dates change; `setCheckIn(...)` and `setCheckOut(...)` also validate.
 - `Reservation` stores the room charge only in `totalPrice`. The final bill is
   room charge plus service-order charges.
+
+### 9.5 Payments
+
+```java
+CashPayment(int id, int reservationId, double amount,
+            LocalDateTime paymentDate)
+CashPayment(int reservationId, double amount, LocalDateTime paymentDate)
+
+CardPayment(int id, int reservationId, double amount,
+            LocalDateTime paymentDate, String cardLast4)
+CardPayment(int reservationId, double amount,
+            LocalDateTime paymentDate, String cardLast4)
+```
+
+- `Payment` exposes `getId()`, `setId(...)`, `getReservationId()`,
+  `setReservationId(...)`, `getAmount()`, `setAmount(...)`, `getMethod()`,
+  `getPaymentDate()`, and `setPaymentDate(...)`.
+- The amount must be positive, the reservation id must be positive, and the
+  payment date is required.
+- `CardPayment` stores only `cardLast4`, which must be exactly four digits.
+  `CashPayment` has no card field.
+- `Payment.processPayment()` returns `void` and throws
+  `InvalidPaymentException` when the payment data is invalid.
+
+### 9.6 Extra services
+
+```java
+FoodService(double unitPrice)
+LaundryService(double unitPrice)
+
+ServiceOrder(int id, int reservationId, String serviceType,
+             String itemName, int quantity, double charge)
+ServiceOrder(int reservationId, String serviceType,
+             String itemName, int quantity, double charge)
+```
+
+- `FoodService.TYPE` is `FOOD`; `LaundryService.TYPE` is `LAUNDRY`.
+- `ExtraService` exposes `getServiceType()`, `getUnitPrice()`,
+  `setUnitPrice(...)`, and `calculateCharge(int quantity)`.
+- `calculateCharge(...)` uses the unit price held by the service object and
+  rounds to two decimals.
+- `ServiceOrder` exposes `getId()`, `setId(...)`, `getReservationId()`,
+  `setReservationId(...)`, `getServiceType()`, `setServiceType(...)`,
+  `getItemName()`, `setItemName(...)`, `getQuantity()`, `setQuantity(...)`,
+  `getCharge()`, and `setCharge(...)`.
+- A service order accepts only `FOOD` or `LAUNDRY`, a non-blank item name, a
+  positive quantity, and a non-negative charge.
 
 ---
 
