@@ -11,19 +11,23 @@ every feature must follow are in [`docs/contracts.md`](docs/contracts.md).
 
 ## Current status
 
-The shared project foundation is complete:
+The shared project foundation and domain contracts are complete:
 
 - Maven project with JavaFX, SQLite JDBC, and JUnit 5 dependencies.
 - Six-table SQLite schema with the default administrator and sample data.
 - `DBConnection`, `Repository<T>`, shared validation/date utilities, custom
   exceptions, `AlertHelper`, shared CSS, and a placeholder `Main` window.
-- Foundation tests for the database, schema, validation, and date helpers.
+- All six shared enums and all seventeen domain models, including room price
+  multipliers, payment validation, reservation dates, and service charges.
+- `PasswordUtil`, `Session`, and `AuthorizationService`.
+- 76 passing tests covering the database, schema, utilities, models, passwords,
+  sessions, permissions, and payments.
 - ERD and UML diagrams in [`docs/`](docs/).
 - VS Code workspace settings, tasks, Maven wrapper, and helper scripts.
 
-All ten feature implementations are intentionally empty. Feature owners fill in
-their own model, repository, service, and view classes. The build must keep
-passing while features are added incrementally.
+The ten feature implementations are still intentionally empty. Feature owners
+implement their repository, service, and view files on their own branch. The
+build must keep passing while features are added incrementally.
 
 ---
 
@@ -101,6 +105,87 @@ VS Code tasks are available from **Terminal → Run Task**:
 
 Do not run the application with a plain `java -jar` command. JavaFX needs its
 native modules, which the `javafx-maven-plugin` configures correctly.
+
+---
+
+## New member quick start
+
+If you have just cloned the repository, follow these steps before writing code.
+
+### 1. Confirm the baseline
+
+```powershell
+git switch main
+git pull --ff-only
+.\scripts\verify-env.ps1
+.\mvnw.cmd clean test
+```
+
+If the build or any test fails, stop and report it before changing files.
+
+### 2. Read the project rules
+
+Read these in order:
+
+1. [`AGENTS.md`](AGENTS.md) — workflow, ownership, and definition of done.
+2. [`PLAN.md`](PLAN.md) — approved requirements and architecture.
+3. [`docs/contracts.md`](docs/contracts.md) — exact shared APIs and rules.
+4. This README — setup and commands.
+
+### 3. Ask for your assignment
+
+Tell the project lead which feature number and name you own and which branch you
+will use. Do not guess your feature or branch. The full branch table is in
+[`AGENTS.md`](AGENTS.md#0-start-here-member-onboarding).
+
+### 4. Create your branch
+
+```powershell
+git switch -c feature/06-reservations
+```
+
+If the branch already exists, fetch and switch to it instead of creating a
+duplicate:
+
+```powershell
+git fetch origin
+git switch feature/06-reservations
+git pull --ff-only
+```
+
+### 5. Implement only your feature
+
+Fill in the remaining repository, service, and view files for your feature, add
+the required service tests, and run the suite often:
+
+```powershell
+.\mvnw.cmd clean test
+```
+
+Do not edit another member's feature files or the shared contracts without lead
+approval.
+
+### 6. Commit, push, and open a pull request
+
+```powershell
+git status
+git add <your-files>
+git commit -m "feat(reservations): implement reservation workflow"
+git push -u origin feature/06-reservations
+```
+
+Open a pull request into `main` with the repository template. At least one
+teammate should review it before merging.
+
+### Rules for every member
+
+- Never work directly on `main` after the shared contract phase.
+- Never force-push or rewrite another member's commits.
+- Never commit `target/`, `data/*.db`, logs, screenshots of secrets, or
+  plain-text passwords.
+- If a shared contract must change, stop and ask the lead first.
+- If you are blocked by another feature, coordinate with its owner instead of
+  editing their files.
 
 ---
 
@@ -204,38 +289,41 @@ Hotel-Reservation-System/
 
 ## Feature ownership
 
-Each team member owns one feature from model to view. Fill in the owner column
-before submission.
+Each team member owns one feature end to end. The shared models, enums,
+`PasswordUtil`, `Session`, and `AuthorizationService` are already implemented on
+`main`. The table lists the repository, service, and view files that each owner
+still implements.
 
-| # | Feature | Main files | Owner |
+| # | Feature | Remaining implementation | Owner |
 |---|---|---|---|
-| 1 | Authentication | `AuthService`, `PasswordUtil`, `Session`, `LoginView` | TBD |
-| 2 | Authorization | `Role`, `Permission`, `AuthorizationService`, `MainView` | TBD |
-| 3 | Users | `Person`, `User`, `Admin`, `Receptionist`, `UserService`, `JdbcUserRepository`, `UserView` | TBD |
-| 4 | Customers | `Customer`, `CustomerService`, `JdbcCustomerRepository`, `CustomerView` | TBD |
-| 5 | Rooms | room models and enums, `RoomService`, `JdbcRoomRepository`, `RoomView` | TBD |
-| 6 | Reservations | `Reservation`, `ReservationStatus`, `ReservationService`, `JdbcReservationRepository`, `ReservationView` | TBD |
-| 7 | Payments | payment models and enums, `PaymentService`, `JdbcPaymentRepository`, `PaymentView` | TBD |
+| 1 | Authentication | `AuthService`, `LoginView` | TBD |
+| 2 | Authorization | `MainView` | TBD |
+| 3 | Users | `UserService`, `JdbcUserRepository`, `UserView` | TBD |
+| 4 | Customers | `CustomerService`, `JdbcCustomerRepository`, `CustomerView` | TBD |
+| 5 | Rooms | `RoomService`, `JdbcRoomRepository`, `RoomView` | TBD |
+| 6 | Reservations | `ReservationService`, `JdbcReservationRepository`, `ReservationView` | TBD |
+| 7 | Payments | `PaymentService`, `JdbcPaymentRepository`, `PaymentView` | TBD |
 | 8 | Check-in/out | `StayService`, `CheckInOutView` | TBD |
 | 9 | Reports/dashboard | `ReportService`, `DashboardView` | TBD |
-| 10 | Extra services | service models, `ServiceOrderService`, `JdbcServiceOrderRepository`, `ExtraServiceView` | TBD |
+| 10 | Extra services | `ServiceOrderService`, `JdbcServiceOrderRepository`, `ExtraServiceView` | TBD |
 
-Dependency order for implementation:
+Dependency order for the remaining work:
 
 ```text
-Feature 2 enums → Feature 3 users → Feature 1 authentication
-→ Feature 2 authorization service → all remaining features
+Shared contracts (done) → Feature 1 login and Feature 2 navigation
+→ Features 3–10 in parallel
 ```
 
-Features 4–10 may be developed in parallel once the shared contracts and the
-authentication/authorization chain compile.
+Features 1 and 2 should land early because the other views need login and
+navigation. Features 3–10 can then proceed in parallel against the shared
+contracts.
 
 ---
 
 ## Git workflow
 
-The initial foundation is committed to `main` so the team has a working
-starting point. After that:
+The initial foundation and the shared domain-contract phase are committed to
+`main` so the team has a working starting point. After that:
 
 1. Never commit or push feature work directly to `main`.
 2. Create one branch per feature or fix:
@@ -264,7 +352,7 @@ https://github.com/tokhy1/Java-Hotel-Reservation-System.git
 
 ## Testing expectations
 
-Foundation tests currently cover:
+The current suite has 76 passing tests. It covers:
 
 - Database creation and all six tables.
 - Foreign keys enabled on every connection.
@@ -272,6 +360,13 @@ Foundation tests currently cover:
 - Default administrator hash.
 - Demonstration seed data.
 - `Validator` and `DateUtil`.
+- Shared enums and model validation.
+- Room price multipliers for single, double, and suite rooms.
+- Reservation nights and date validation.
+- Cash/card payment validation and money rounding.
+- Food/laundry charges and service-order validation.
+- Password hashing and verification.
+- Session and role-permission checks.
 
 Every feature owner must add service-level tests for their business rules, using
 a temporary database. Tests must not depend on the developer's `data/hotel.db`.
