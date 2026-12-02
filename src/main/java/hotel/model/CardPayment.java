@@ -1,5 +1,6 @@
 package hotel.model;
 
+import hotel.exception.InvalidPaymentException;
 import hotel.model.enums.PaymentMethod;
 import hotel.util.Validator;
 
@@ -34,7 +35,10 @@ public class CardPayment extends Payment {
     @Override
     public void processPayment() {
         validateCommonFields();
-        Validator.requireValidCardLast4(cardLast4);
+        if (cardLast4 == null || !cardLast4.matches("\\d{4}")) {
+            throw new InvalidPaymentException(
+                    "Card last four digits must be exactly four digits.");
+        }
     }
 
     @Override

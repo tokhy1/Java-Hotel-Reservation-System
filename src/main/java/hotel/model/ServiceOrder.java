@@ -3,6 +3,7 @@ package hotel.model;
 import hotel.exception.InvalidInputException;
 import hotel.util.Validator;
 
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -79,7 +80,8 @@ public class ServiceOrder {
     }
 
     public void setServiceType(String serviceType) {
-        String value = Validator.requireNonBlank(serviceType, "Service type").toUpperCase();
+        String value = Validator.requireNonBlank(serviceType, "Service type")
+                .toUpperCase(Locale.ROOT);
         if (!SERVICE_TYPES.contains(value)) {
             throw new InvalidInputException("Service type must be FOOD or LAUNDRY.");
         }

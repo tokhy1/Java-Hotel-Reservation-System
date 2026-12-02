@@ -1,5 +1,6 @@
 package hotel.model;
 
+import hotel.exception.InvalidPaymentException;
 import hotel.model.enums.PaymentMethod;
 import hotel.util.Validator;
 
@@ -86,11 +87,19 @@ public abstract class Payment {
 
     /**
      * Validates the fields shared by every payment method.
+     *
+     * @throws InvalidPaymentException when a shared field is invalid
      */
     protected final void validateCommonFields() {
-        Validator.requirePositive(amount, "Payment amount");
-        Validator.requirePositive(reservationId, "Reservation id");
-        Objects.requireNonNull(paymentDate, "Payment date is required.");
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new InvalidPaymentException("Payment amount must be greater than zero.");
+        }
+        if (reservationId <= 0) {
+            throw new InvalidPaymentException("A reservation is required for a payment.");
+        }
+        if (paymentDate == null) {
+            throw new InvalidPaymentException("Payment date is required.");
+        }
     }
 
     /**
