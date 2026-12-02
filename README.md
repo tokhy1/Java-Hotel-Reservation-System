@@ -25,9 +25,15 @@ The shared project foundation and domain contracts are complete:
 - ERD and UML diagrams in [`docs/`](docs/).
 - VS Code workspace settings, tasks, Maven wrapper, and helper scripts.
 
-The ten feature implementations are still intentionally empty. Feature owners
-implement their repository, service, and view files on their own branch. The
-build must keep passing while features are added incrementally.
+The ten feature repositories, services, and views are still intentionally empty.
+Delivery is split into two phases:
+
+- **Phase A (now):** each owner implements their repository, service, and tests.
+  Every `hotel.gui` class stays empty.
+- **Phase B (after all Phase A branches merge):** the team builds the GUI shell
+  and views together, then captures screenshots and finishes the report.
+
+The build must keep passing while features are added incrementally.
 
 ---
 
@@ -153,17 +159,17 @@ git switch feature/06-reservations
 git pull --ff-only
 ```
 
-### 5. Implement only your feature
+### 5. Implement your Phase A work
 
-Fill in the remaining repository, service, and view files for your feature, add
-the required service tests, and run the suite often:
+Fill in only your feature's repository, service, and service tests. Leave every
+`hotel.gui` class empty until Phase B. Run the suite often:
 
 ```powershell
 .\mvnw.cmd clean test
 ```
 
-Do not edit another member's feature files or the shared contracts without lead
-approval.
+Do not edit another member's feature files, the shared contracts, or any GUI
+file without lead approval.
 
 ### 6. Commit, push, and open a pull request
 
@@ -289,34 +295,44 @@ Hotel-Reservation-System/
 
 ## Feature ownership
 
-Each team member owns one feature end to end. The shared models, enums,
-`PasswordUtil`, `Session`, and `AuthorizationService` are already implemented on
-`main`. The table lists the repository, service, and view files that each owner
-still implements.
+Each team member owns one feature end to end, but the work is delivered in two
+phases. The shared models, enums, `PasswordUtil`, `Session`, and
+`AuthorizationService` are already implemented on `main`.
 
-| # | Feature | Remaining implementation | Owner |
-|---|---|---|---|
-| 1 | Authentication | `AuthService`, `LoginView` | TBD |
-| 2 | Authorization | `MainView` | TBD |
-| 3 | Users | `UserService`, `JdbcUserRepository`, `UserView` | TBD |
-| 4 | Customers | `CustomerService`, `JdbcCustomerRepository`, `CustomerView` | TBD |
-| 5 | Rooms | `RoomService`, `JdbcRoomRepository`, `RoomView` | TBD |
-| 6 | Reservations | `ReservationService`, `JdbcReservationRepository`, `ReservationView` | TBD |
-| 7 | Payments | `PaymentService`, `JdbcPaymentRepository`, `PaymentView` | TBD |
-| 8 | Check-in/out | `StayService`, `CheckInOutView` | TBD |
-| 9 | Reports/dashboard | `ReportService`, `DashboardView` | TBD |
-| 10 | Extra services | `ServiceOrderService`, `JdbcServiceOrderRepository`, `ExtraServiceView` | TBD |
+| # | Feature | Phase A: repository + service | Phase B: view | Owner |
+|---|---|---|---|---|
+| 1 | Authentication | `AuthService` | `LoginView` | TBD |
+| 2 | Authorization | none — `AuthorizationService` is done | `MainView` | TBD |
+| 3 | Users | `UserService`, `JdbcUserRepository` | `UserView` | TBD |
+| 4 | Customers | `CustomerService`, `JdbcCustomerRepository` | `CustomerView` | TBD |
+| 5 | Rooms | `RoomService`, `JdbcRoomRepository` | `RoomView` | TBD |
+| 6 | Reservations | `ReservationService`, `JdbcReservationRepository` | `ReservationView` | TBD |
+| 7 | Payments | `PaymentService`, `JdbcPaymentRepository` | `PaymentView` | TBD |
+| 8 | Check-in/out | `StayService` | `CheckInOutView` | TBD |
+| 9 | Reports/dashboard | `ReportService` | `DashboardView` | TBD |
+| 10 | Extra services | `ServiceOrderService`, `JdbcServiceOrderRepository` | `ExtraServiceView` | TBD |
 
-Dependency order for the remaining work:
+Phase A order:
 
 ```text
-Shared contracts (done) → Feature 1 login and Feature 2 navigation
-→ Features 3–10 in parallel
+Shared contracts (done) → Feature 3 user repository/service
+→ Feature 1 AuthService → Features 4–10 in parallel
 ```
 
-Features 1 and 2 should land early because the other views need login and
-navigation. Features 3–10 can then proceed in parallel against the shared
-contracts.
+Feature 2 has no Phase A code. Its owner prepares the GUI integration plan or
+helps with cross-cutting tests.
+
+Phase B starts only after every Phase A branch is merged:
+
+```text
+feature/gui-integration → shell, login, navigation, shared CSS
+→ feature/<number>-view branches → merge views one at a time
+→ screenshots, report, presentation
+```
+
+One integrator should own `Main`, `LoginView`, `MainView`, navigation, and
+`style.css`. Feature owners implement their own view files. Merge views one at a
+time and run the full test suite after each merge.
 
 ---
 
@@ -327,9 +343,9 @@ The initial foundation and the shared domain-contract phase are committed to
 
 1. Never commit or push feature work directly to `main`.
 2. Create one branch per feature or fix:
-   - `feature/01-authentication`
-   - `feature/02-authorization`
-   - `feature/05-rooms`
+   - Phase A: `feature/01-authentication` … `feature/10-extra-services`
+   - Phase B shell: `feature/gui-integration`
+   - Phase B views: `feature/01-view` … `feature/10-view`
    - `fix/…`, `docs/…`, `chore/…`
 3. Pull the latest `main` before starting.
 4. Keep commits small and messages descriptive, for example:
@@ -341,6 +357,9 @@ The initial foundation and the shared domain-contract phase are committed to
 7. Never force-push a shared branch and never rewrite another member's work.
 8. Resolve conflicts by understanding both sides; do not delete someone else's
    feature to make the build pass. Ask the owner if unsure.
+9. Merge Phase A branches one at a time into `main` and run
+   `.\mvnw.cmd clean test` after each merge. Do not merge all feature branches in
+   one operation. Phase B starts from the merged result.
 
 Remote:
 
@@ -368,9 +387,9 @@ The current suite has 76 passing tests. It covers:
 - Password hashing and verification.
 - Session and role-permission checks.
 
-Every feature owner must add service-level tests for their business rules, using
-a temporary database. Tests must not depend on the developer's `data/hotel.db`.
-Minimum cases to cover:
+In Phase A, every feature owner must add service-level tests for their business
+rules, using a temporary database. Tests must not depend on the developer's
+`data/hotel.db`. Minimum cases to cover:
 
 - Duplicate usernames and national IDs are rejected.
 - Room overlap logic accepts non-overlapping dates and rejects overlaps.
@@ -380,7 +399,9 @@ Minimum cases to cover:
 - Service orders calculate charges correctly.
 - Unauthorized roles are blocked at the service layer.
 
-Run the full suite before calling a feature complete.
+Do not add JavaFX control tests in Phase A. Phase B adds manual GUI checks and
+screenshots after the views are wired. Run the full suite before calling either
+phase complete.
 
 ---
 
@@ -394,8 +415,8 @@ Run the full suite before calling a feature complete.
 | [`docs/uml.md`](docs/uml.md) | Domain, repository/service, GUI, and exception diagrams |
 | [`AGENTS.md`](AGENTS.md) | Team and AI-agent working rules |
 
-Screenshots for the final report go in `screenshots/`. Each member captures
-their own feature.
+Screenshots for the final report go in `screenshots/`. They are captured in
+Phase B after the GUI is wired. Each member captures their own feature.
 
 ---
 
