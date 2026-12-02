@@ -464,6 +464,9 @@ constructor above requires approval because other features compile against it.
 
 ## 12. GUI conventions
 
+GUI implementation is Phase B. Phase A services and repositories must not import
+JavaFX or depend on view classes.
+
 - JavaFX only; no FXML is required.
 - `Main` starts the application and owns the primary `Stage`.
 - `LoginView` is owned by Feature 1; `MainView` is owned by Feature 2.

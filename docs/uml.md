@@ -449,8 +449,9 @@ show an alert through `AlertHelper`.
 
 Shared contract classes (all enums and models, `PasswordUtil`, `Session`,
 `AuthorizationService`, and all nine exceptions) are already implemented on
-`main`. The owner column records the feature that owns the behavior; the
-remaining work for that feature is its repository, service, and view.
+`main`. The owner column records the feature that owns the behavior. Phase A
+implements the repository and service; Phase B implements the view and GUI
+integration.
 
 | Package | Planned classes / interfaces | Owner |
 |---|---|---|

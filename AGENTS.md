@@ -47,6 +47,11 @@ ownership map in section 3 and the branch table below.
 Fixes use `fix/<short-name>`, documentation uses `docs/<short-name>`, and
 shared setup uses `chore/<short-name>`.
 
+The table lists the **Phase A** branch for repository and service work. GUI work
+is deferred to **Phase B**: use `feature/gui-integration` for `Main`,
+`LoginView`, `MainView`, navigation, and shared CSS, and
+`feature/<number>-view` for an individual view file.
+
 After the answers:
 
 1. Run `git status` and `git branch --show-current`.
@@ -55,7 +60,8 @@ After the answers:
    duplicate.
 3. Run `.\mvnw.cmd clean test` to establish the baseline.
 4. Confirm the owned files from section 3.
-5. Implement only that feature and its tests.
+5. In Phase A, implement only that feature's repository, service, and tests.
+   Leave every `hotel.gui` class empty until Phase B.
 6. Stop and ask the lead if the work touches shared contracts, the schema,
    dependencies, or another member's feature.
 
@@ -66,9 +72,31 @@ repository, or authentication signatures without lead approval.
 
 ## 1. Current phase
 
-The shared foundation and the shared domain contracts are complete. The ten
-feature implementations are still empty on purpose. Each feature owner fills in
-their own repository, service, and view files on their feature branch.
+### Phase A — services and persistence
+
+The shared foundation and the shared domain contracts are complete. Each feature
+owner now implements only the repository, service, and service tests for their
+feature. Every `hotel.gui` class stays empty.
+
+Phase A order:
+
+1. Feature 3: `JdbcUserRepository` and `UserService`.
+2. Feature 1: `AuthService`.
+3. Features 4–10 in parallel.
+4. Feature 2 has no Phase A code because `AuthorizationService` is already done.
+   That owner prepares the GUI integration or helps with cross-cutting tests.
+
+### Phase B — GUI and integration
+
+Phase B starts only after all Phase A branches are merged into `main`:
+
+1. Create `feature/gui-integration`.
+2. One integrator owns `Main`, `LoginView`, `MainView`, navigation, and shared
+   CSS.
+3. Each feature owner implements their own view file on a
+   `feature/<number>-view` branch.
+4. Merge views one at a time and run the full test suite after each merge.
+5. Capture screenshots and finish the report and presentation.
 
 Do not add business logic to another owner's feature files without explicit
 coordination. Do not replace a feature skeleton with a different package or
@@ -115,21 +143,21 @@ The build must stay green after every change:
 
 The shared domain-contract files (all enums and models, `PasswordUtil`,
 `Session`, `AuthorizationService`, and all nine exceptions) are already
-implemented on `main`. The remaining work for each feature is its repository,
-service, and view files; see `README.md` for the exact list.
+implemented on `main`. Phase A implements the repository and service; Phase B
+implements the view.
 
-| # | Feature | Owner | Files |
-|---|---|---|---|
-| 1 | Authentication | TBD | `hotel.auth.AuthService`, `PasswordUtil`, `Session`; `hotel.gui.LoginView`; `InvalidLoginException` |
-| 2 | Authorization | TBD | `hotel.model.enums.Role`, `Permission`; `hotel.auth.AuthorizationService`; `hotel.gui.MainView`; `UnauthorizedException` |
-| 3 | Users | TBD | `Person`, `User`, `Admin`, `Receptionist`; `UserService`; `JdbcUserRepository`; `UserView` |
-| 4 | Customers | TBD | `Customer`; `CustomerService`; `JdbcCustomerRepository`; `CustomerView`; `DuplicateRecordException` |
-| 5 | Rooms | TBD | `Room`, `SingleRoom`, `DoubleRoom`, `Suite`, `RoomType`, `RoomStatus`; `RoomService`; `JdbcRoomRepository`; `RoomView` |
-| 6 | Reservations | TBD | `Reservation`, `ReservationStatus`; `ReservationService`; `JdbcReservationRepository`; `ReservationView`; `RoomNotAvailableException` |
-| 7 | Payments | TBD | `Payment`, `CashPayment`, `CardPayment`, `PaymentMethod`; `PaymentService`; `JdbcPaymentRepository`; `PaymentView`; `InvalidPaymentException` |
-| 8 | Check-in/out | TBD | `StayService`; `CheckInOutView`; `InvalidOperationException` |
-| 9 | Reports/dashboard | TBD | `ReportService`; `DashboardView` |
-| 10 | Extra services | TBD | `ExtraService`, `FoodService`, `LaundryService`, `ServiceOrder`; `ServiceOrderService`; `JdbcServiceOrderRepository`; `ExtraServiceView` |
+| # | Feature | Owner | Phase A: repository + service | Phase B: view |
+|---|---|---|---|---|
+| 1 | Authentication | TBD | `AuthService` | `LoginView` |
+| 2 | Authorization | TBD | none — `AuthorizationService` is done | `MainView` |
+| 3 | Users | TBD | `UserService`, `JdbcUserRepository` | `UserView` |
+| 4 | Customers | TBD | `CustomerService`, `JdbcCustomerRepository` | `CustomerView` |
+| 5 | Rooms | TBD | `RoomService`, `JdbcRoomRepository` | `RoomView` |
+| 6 | Reservations | TBD | `ReservationService`, `JdbcReservationRepository` | `ReservationView` |
+| 7 | Payments | TBD | `PaymentService`, `JdbcPaymentRepository` | `PaymentView` |
+| 8 | Check-in/out | TBD | `StayService` | `CheckInOutView` |
+| 9 | Reports/dashboard | TBD | `ReportService` | `DashboardView` |
+| 10 | Extra services | TBD | `ServiceOrderService`, `JdbcServiceOrderRepository` | `ExtraServiceView` |
 
 Shared foundation files are owned by the project lead:
 
@@ -149,25 +177,40 @@ the lead to review it.
 
 ## 4. Implementation order
 
+### Phase A — services and persistence
+
 The shared enums, models, `PasswordUtil`, `Session`, and
-`AuthorizationService` are done. Use this order for the remaining work:
+`AuthorizationService` are done. Use this order:
 
 1. Feature 3: `JdbcUserRepository` and `UserService`.
-2. Feature 1: `AuthService` and `LoginView`.
-3. Feature 2: `MainView`.
-4. Feature 3: `UserView` (can overlap with Feature 2).
-5. Features 4–10 in parallel, following `docs/contracts.md`.
+2. Feature 1: `AuthService`.
+3. Features 4–10 in parallel, following `docs/contracts.md`.
+4. Feature 2: no Phase A code. The owner prepares the GUI integration plan or
+   helps with cross-cutting tests.
 
 Reasons:
 
 - Feature 1 needs a working user repository.
-- Feature 2's navigation needs login and the current session.
 - Every mutating service needs `AuthorizationService`, which is already done.
-- Feature 10 needs a working `Reservation` and `JdbcReservationRepository`.
-- Feature 8 needs reservations, rooms, payments, and service orders.
+- Features 8, 9, and 10 can start against repository interfaces and test with
+  fakes before Features 5, 6, and 7 merge.
+- Feature 10 needs a working `Reservation` and `JdbcReservationRepository` for
+  final integration, but not for its first unit tests.
 
 Do not introduce service-to-service cycles. If two services need the same rule,
 move the rule to a shared helper or ask the lead to adjust the contract.
+
+### Phase B — GUI and integration
+
+After all Phase A branches are merged:
+
+1. Create `feature/gui-integration` from `main`.
+2. Build the shell: `Main`, `LoginView`, `MainView`, navigation, logout, and
+   permission-based menu visibility.
+3. Feature owners implement their view files on `feature/<number>-view`
+   branches.
+4. Merge views one at a time and run `.\mvnw.cmd clean test` after each merge.
+5. Capture screenshots and finish the report and presentation.
 
 ---
 
@@ -292,9 +335,12 @@ When in doubt, write the rule as a test first.
 
 ## 10. JavaFX rules
 
+These rules apply in Phase B. Phase A must not add JavaFX code or edit view
+classes.
+
 - JavaFX only; no FXML requirement.
 - `Main` owns the primary `Stage`.
-- `LoginView` and `MainView` are wired by Features 1 and 2.
+- `LoginView` and `MainView` are wired by Features 1 and 2 in Phase B.
 - Views receive services through constructors. No static service locators.
 - Use `AlertHelper` for information, warning, error, and confirmation dialogs.
 - Use style classes from `src/main/resources/css/style.css`; add reusable styles
@@ -313,6 +359,8 @@ When in doubt, write the rule as a test first.
 ## 11. Testing rules
 
 - JUnit 5 only.
+- Phase A verifies features through service and repository tests. Do not add
+  JavaFX control tests in Phase A.
 - Every feature adds tests for its service rules.
 - Use a temporary database via `@TempDir` and the `hotel.db.path` system
   property. Never test against `data/hotel.db`.
@@ -323,6 +371,7 @@ When in doubt, write the rule as a test first.
 - Cover both the happy path and the rejection path.
 - Run `.\mvnw.cmd clean test` before every commit and before requesting review.
 - A feature is not complete while any test fails.
+- Phase B adds manual GUI checks and screenshots after the views are wired.
 
 Minimum test cases by feature:
 
@@ -352,7 +401,9 @@ commits to `main`.
 ### Branches
 
 ```text
-feature/<number>-<short-name>     e.g. feature/06-reservations
+feature/<number>-<short-name>     Phase A repository/service work
+feature/gui-integration           Phase B shell, navigation, and shared CSS
+feature/<number>-view             Phase B individual view file
 fix/<short-name>
 docs/<short-name>
 chore/<short-name>
@@ -365,6 +416,10 @@ git switch main
 git pull
 git switch -c feature/06-reservations
 ```
+
+Merge Phase A branches one at a time into `main` and run
+`.\mvnw.cmd clean test` after each merge. Do not merge all feature branches in
+one operation. Phase B starts from the merged result.
 
 ### Commits
 
@@ -410,18 +465,24 @@ member's branch or commits.
 
 ## 13. Definition of done
 
-A feature is done when:
+### Phase A — repository and service done
 
-- All its planned classes exist and compile.
-- The model, repository, service, and view are connected end to end.
+- The feature's repository and service classes exist and compile.
 - Service-layer permission checks are present for every mutation.
 - Validation and custom exceptions are used consistently.
 - Tests cover the rules listed in section 11 and pass.
-- The feature is reachable from the GUI and handles errors with `AlertHelper`.
-- The owner has captured screenshots for the report.
-- The owner has updated the relevant docs if a shared contract changed.
+- No `hotel.gui` file or shared GUI file was changed.
 - `.\mvnw.cmd clean test` passes on a clean checkout.
-- A reviewer has approved the pull request.
+- The branch is pushed and reviewed.
+
+### Phase B — feature done
+
+- All Phase A criteria still pass.
+- The view is implemented and reachable from `MainView`.
+- GUI errors are handled with `AlertHelper`.
+- The owner has captured screenshots for the report.
+- The report and presentation are updated.
+- `.\mvnw.cmd clean test` passes and the GUI has been checked manually.
 
 ---
 
@@ -431,6 +492,7 @@ When finishing a feature or asking another member to continue, report:
 
 ```text
 Feature:
+Phase: A or B
 Branch:
 What is implemented:
 Files added/changed:
@@ -438,7 +500,7 @@ Shared contracts touched:
 How to test:
 Test results:
 Known limitations:
-Screenshots:
+Screenshots: (Phase B)
 Next step:
 ```
 
@@ -487,6 +549,8 @@ Maven Wrapper version: 3.9.9. Java: 17. JavaFX: 17.0.13. SQLite JDBC:
 | Contract phase | Shared enums, models, `PasswordUtil`, `Session`, `AuthorizationService`, and contract tests live on `main` | Approved |
 | Contract phase | Direct commits to `main` allowed for this phase only; future feature work uses branches | Approved |
 | Onboarding | Agents ask for the member's feature and branch before editing | Approved |
+| Delivery | GUI work deferred to Phase B after all repository/service branches merge | Approved |
+| Delivery | Phase B uses `feature/gui-integration` and `feature/<number>-view` branches | Approved |
 
 If a decision above is challenged, the project lead resolves it and updates
 `docs/contracts.md` and this log. Do not change behavior silently.
