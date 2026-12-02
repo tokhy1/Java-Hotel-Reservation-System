@@ -68,6 +68,23 @@ After the answers:
 The shared domain contracts are already on `main`. Do not change public model,
 repository, or authentication signatures without lead approval.
 
+### Shared agent skills
+
+The team's reusable agent workflows are tracked in `.agents/skills/` and listed
+in `skills-lock.json`. They are shared project tooling, not local state; never
+gitignore or delete them.
+
+- Use `brainstorming` before designing a new feature.
+- Use `writing-plans` and `executing-plans` for multi-step work.
+- Use `test-driven-development` before implementation and
+  `systematic-debugging` before fixing a failure.
+- Use `verification-before-completion` before claiming work is done.
+- Use `requesting-code-review` before opening or reviewing a pull request.
+
+Ask the agent to load a skill by name when the task matches. A skill never
+overrides `AGENTS.md`, `PLAN.md`, or `docs/contracts.md`; if they conflict, the
+project documents win.
+
 ---
 
 ## 1. Current phase
@@ -163,6 +180,7 @@ Shared foundation files are owned by the project lead:
 
 - `pom.xml`, `mvnw*`, `.mvn/`, `.gitignore`, `.gitattributes`, `.editorconfig`
 - `.vscode/`, `.github/`, `scripts/`
+- `.agents/skills/`, `skills-lock.json`
 - `sql/schema.sql`
 - `DBConnection`, `Repository<T>`
 - `Validator`, `DateUtil`

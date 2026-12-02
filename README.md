@@ -137,6 +137,8 @@ Read these in order:
 2. [`PLAN.md`](PLAN.md) — approved requirements and architecture.
 3. [`docs/contracts.md`](docs/contracts.md) — exact shared APIs and rules.
 4. This README — setup and commands.
+5. [`.agents/skills/`](.agents/skills) — shared AI-agent workflows, loaded when a
+   task matches. Optional reading for humans.
 
 ### 3. Ask for your assignment
 
@@ -192,6 +194,43 @@ teammate should review it before merging.
 - If a shared contract must change, stop and ask the lead first.
 - If you are blocked by another feature, coordinate with its owner instead of
   editing their files.
+
+---
+
+## Shared agent skills
+
+The team's reusable AI-agent instructions are committed in
+[`.agents/skills/`](.agents/skills). They are shared project tooling, not local
+IDE state, so every member gets the same workflows after cloning.
+
+| Skill | Use it when |
+|---|---|
+| `brainstorming` | Starting a new feature or design discussion. |
+| `writing-plans` | Turning requirements into a multi-step plan. |
+| `executing-plans` | Implementing an approved plan step by step. |
+| `test-driven-development` | Writing a feature or bug fix test first. |
+| `systematic-debugging` | Investigating a failing test or unexpected behavior. |
+| `requesting-code-review` | Preparing work for review or reviewing a pull request. |
+| `verification-before-completion` | Checking that work is really complete before claiming success. |
+| `using-git-worktrees` | Isolating feature work in a separate worktree. |
+| `find-skills` | Looking for an additional skill that may already exist. |
+| `skill-creator` | Creating or improving a team skill. |
+
+How to use them:
+
+- In OpenCode, ask the agent to use a skill by name, for example
+  `use test-driven-development before writing the service`. The agent can also
+  load a skill automatically when the task matches its description.
+- Humans can read any `SKILL.md` directly. Each skill is a short workflow with
+  optional scripts and references.
+- `.agents/skills/` is tracked. Do not add it to `.gitignore` and do not edit an
+  installed skill by hand. Improve it with `skill-creator`, then commit the
+  change with `chore(skills): ...`.
+- `skills-lock.json` records where each skill came from and the installer's
+  source hash. It is provenance metadata, not a local file checksum; leave it
+  alone unless you intentionally add or update a skill.
+- If a skill conflicts with `AGENTS.md`, `PLAN.md`, or `docs/contracts.md`, the
+  project documents win.
 
 ---
 
@@ -272,6 +311,8 @@ Hotel-Reservation-System/
 ├── .mvn/wrapper/              wrapper configuration
 ├── .vscode/                   shared editor settings, tasks, extensions
 ├── .github/                   pull-request template
+├── .agents/skills/            shared OpenCode skills
+├── skills-lock.json           skill sources and hashes
 ├── sql/schema.sql             database schema, admin, sample data
 ├── docs/                      contracts, ERD, UML
 ├── screenshots/               feature screenshots for the report
