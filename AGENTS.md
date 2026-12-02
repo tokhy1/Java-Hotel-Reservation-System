@@ -16,10 +16,59 @@ project lead. Do not silently redesign the project.
 
 ---
 
+## 0. Start here: member onboarding
+
+Before editing, read `AGENTS.md`, `PLAN.md`, `docs/contracts.md`, and
+`README.md`. Then ask the member these questions and wait for the answers:
+
+1. Which feature number and name are you responsible for?
+2. Which branch are you using or creating?
+3. Are you starting new work, continuing existing work, fixing a bug, or
+   reviewing someone else's work?
+4. Have you pulled the latest `main`?
+5. Do you know which files you own and which shared files you must not edit?
+
+Do not guess the feature or branch. If the member does not know, show the
+ownership map in section 3 and the branch table below.
+
+| Feature | Branch |
+|---|---|
+| 1 Authentication | `feature/01-authentication` |
+| 2 Authorization | `feature/02-authorization` |
+| 3 Users | `feature/03-users` |
+| 4 Customers | `feature/04-customers` |
+| 5 Rooms | `feature/05-rooms` |
+| 6 Reservations | `feature/06-reservations` |
+| 7 Payments | `feature/07-payments` |
+| 8 Check-in/out | `feature/08-check-in-out` |
+| 9 Reports/dashboard | `feature/09-reports-dashboard` |
+| 10 Extra services | `feature/10-extra-services` |
+
+Fixes use `fix/<short-name>`, documentation uses `docs/<short-name>`, and
+shared setup uses `chore/<short-name>`.
+
+After the answers:
+
+1. Run `git status` and `git branch --show-current`.
+2. If the member is on `main`, create or switch to the correct branch before
+   editing. If the branch already exists, fetch it instead of creating a
+   duplicate.
+3. Run `.\mvnw.cmd clean test` to establish the baseline.
+4. Confirm the owned files from section 3.
+5. Implement only that feature and its tests.
+6. Stop and ask the lead if the work touches shared contracts, the schema,
+   dependencies, or another member's feature.
+
+The shared domain contracts are already on `main`. Do not change public model,
+repository, or authentication signatures without lead approval.
+
+---
+
 ## 1. Current phase
 
-The shared foundation is complete. The ten feature implementations are empty on
-purpose. Each feature owner fills in their own files.
+The shared foundation and the shared domain contracts are complete. The ten
+feature implementations are still empty on purpose. Each feature owner fills in
+their own repository, service, and view files on their feature branch.
 
 Do not add business logic to another owner's feature files without explicit
 coordination. Do not replace a feature skeleton with a different package or
@@ -35,8 +84,9 @@ The build must stay green after every change:
 
 ## 2. Golden rules
 
-1. **Never commit feature work directly to `main`.** The initial scaffold commit
-   is the only bootstrap exception. Use a branch and pull request afterwards.
+1. **Never commit feature work directly to `main`.** The initial scaffold and
+   the shared domain-contract phase are the only bootstrap exceptions. Use a
+   branch and pull request for every feature afterwards.
 2. **Never rewrite or force-push shared history.**
 3. **Do not edit another member's feature without asking.** Shared foundation
    files may be changed only when the change is genuinely shared and reviewed.
@@ -62,6 +112,11 @@ The build must stay green after every change:
 ---
 
 ## 3. Ownership map
+
+The shared domain-contract files (all enums and models, `PasswordUtil`,
+`Session`, `AuthorizationService`, and all nine exceptions) are already
+implemented on `main`. The remaining work for each feature is its repository,
+service, and view files; see `README.md` for the exact list.
 
 | # | Feature | Owner | Files |
 |---|---|---|---|
@@ -94,20 +149,20 @@ the lead to review it.
 
 ## 4. Implementation order
 
-Use this dependency order:
+The shared enums, models, `PasswordUtil`, `Session`, and
+`AuthorizationService` are done. Use this order for the remaining work:
 
-1. Feature 2: `Role` and `Permission` enums.
-2. Feature 3: `Person` → `User` → `Admin`/`Receptionist`, then
-   `JdbcUserRepository`.
-3. Feature 1: `PasswordUtil` → `Session` → `AuthService`.
-4. Feature 2: `AuthorizationService`.
+1. Feature 3: `JdbcUserRepository` and `UserService`.
+2. Feature 1: `AuthService` and `LoginView`.
+3. Feature 2: `MainView`.
+4. Feature 3: `UserView` (can overlap with Feature 2).
 5. Features 4–10 in parallel, following `docs/contracts.md`.
 
 Reasons:
 
-- Feature 1 needs the `User` hierarchy and user repository.
-- Feature 2's permission checks need `Session`, which Feature 1 builds.
-- Every mutating service needs `AuthorizationService`.
+- Feature 1 needs a working user repository.
+- Feature 2's navigation needs login and the current session.
+- Every mutating service needs `AuthorizationService`, which is already done.
 - Feature 10 needs a working `Reservation` and `JdbcReservationRepository`.
 - Feature 8 needs reservations, rooms, payments, and service orders.
 
@@ -290,8 +345,9 @@ Minimum test cases by feature:
 
 ### Bootstrap exception
 
-The initial foundation commit is on `main` so everyone can clone a working
-project. After that, no direct feature commits to `main`.
+The initial foundation commit and the shared domain-contract phase are on
+`main` so everyone can clone a working project. After that, no direct feature
+commits to `main`.
 
 ### Branches
 
@@ -428,6 +484,9 @@ Maven Wrapper version: 3.9.9. Java: 17. JavaFX: 17.0.13. SQLite JDBC:
 | Foundation | Customer/room deletion blocked by any reservation | Approved |
 | Foundation | Check-in/out enforced by status only, not today's date | Approved |
 | Foundation | Login lockout is in-memory, 3 failures, 30 seconds | Approved |
+| Contract phase | Shared enums, models, `PasswordUtil`, `Session`, `AuthorizationService`, and contract tests live on `main` | Approved |
+| Contract phase | Direct commits to `main` allowed for this phase only; future feature work uses branches | Approved |
+| Onboarding | Agents ask for the member's feature and branch before editing | Approved |
 
 If a decision above is challenged, the project lead resolves it and updates
 `docs/contracts.md` and this log. Do not change behavior silently.
