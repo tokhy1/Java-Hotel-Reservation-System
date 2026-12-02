@@ -1,7 +1,7 @@
 # Shared Contracts
 
 This document fixes the contracts that all ten feature owners must follow. It
-supports `plan.md` and does not replace it. If a contract must change, stop and
+supports `PLAN.md` and does not replace it. If a contract must change, stop and
 ask the project lead first.
 
 ---

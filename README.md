@@ -4,7 +4,7 @@ A JavaFX desktop application for managing hotel rooms, customers, reservations,
 payments, check-in/check-out, and extra services. Data is stored locally in
 SQLite through JDBC, so no database server is required.
 
-The approved technical plan is in [`plan.md`](plan.md). Shared contracts that
+The approved technical plan is in [`PLAN.md`](PLAN.md). Shared contracts that
 every feature must follow are in [`docs/contracts.md`](docs/contracts.md).
 
 ---
@@ -176,7 +176,7 @@ Hotel-Reservation-System/
 ├── pom.xml
 ├── README.md
 ├── AGENTS.md                  working rules for the team and AI agents
-├── plan.md                    approved technical plan and work split
+├── PLAN.md                    approved technical plan and work split
 ├── mvnw, mvnw.cmd             Maven Wrapper
 ├── .mvn/wrapper/              wrapper configuration
 ├── .vscode/                   shared editor settings, tasks, extensions
@@ -293,7 +293,7 @@ Run the full suite before calling a feature complete.
 
 | Document | Purpose |
 |---|---|
-| [`plan.md`](plan.md) | Approved requirements, architecture, schema, and work split |
+| [`PLAN.md`](PLAN.md) | Approved requirements, architecture, schema, and work split |
 | [`docs/contracts.md`](docs/contracts.md) | Enum values, permissions, APIs, and shared rules |
 | [`docs/erd.md`](docs/erd.md) | Entity relationship diagram and constraints |
 | [`docs/uml.md`](docs/uml.md) | Domain, repository/service, GUI, and exception diagrams |

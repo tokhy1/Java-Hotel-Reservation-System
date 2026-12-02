@@ -5,13 +5,13 @@ System.
 
 Read these files before changing code:
 
-1. [`plan.md`](plan.md) — approved requirements, architecture, schema, and work
+1. [`PLAN.md`](PLAN.md) — approved requirements, architecture, schema, and work
    split. It is the single source of truth.
 2. [`docs/contracts.md`](docs/contracts.md) — exact shared APIs, enum values,
    permissions, and cross-feature rules.
 3. This file — workflow, ownership, and definition of done.
 
-If a request conflicts with `plan.md` or `docs/contracts.md`, stop and ask the
+If a request conflicts with `PLAN.md` or `docs/contracts.md`, stop and ask the
 project lead. Do not silently redesign the project.
 
 ---
@@ -420,7 +420,7 @@ Maven Wrapper version: 3.9.9. Java: 17. JavaFX: 17.0.13. SQLite JDBC:
 
 | Date | Decision | Status |
 |---|---|---|
-| Foundation | Six-table schema, SQLite, no server | Approved in `plan.md` |
+| Foundation | Six-table schema, SQLite, no server | Approved in `PLAN.md` |
 | Foundation | Repository interface is `Repository<T>` with `add/getAll/getById/update/delete` | Approved |
 | Foundation | Default admin uses fixed salt and documented SHA-256 contract | Approved |
 | Foundation | Feature files start empty; feature owners implement them | Approved |

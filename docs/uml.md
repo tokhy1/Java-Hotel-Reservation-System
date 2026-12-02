@@ -1,6 +1,6 @@
 # UML Class Diagrams
 
-These diagrams describe the approved class design in `plan.md`. The project is
+These diagrams describe the approved class design in `PLAN.md`. The project is
 split into several views of the same model so the diagrams remain readable.
 
 ---
