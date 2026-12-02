@@ -62,6 +62,7 @@ desktop.ini
 out/
 bin/
 
-# Agent tooling installed locally
-.agents/
+# Agent tooling: keep shared skills, ignore local agent state
+.agents/*
+!.agents/skills/
 node_modules/
