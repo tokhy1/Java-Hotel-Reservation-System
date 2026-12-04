@@ -60,4 +60,37 @@ class PaymentTest {
 
         assertEquals(10.56, payment.getAmount());
     }
+
+    @Test
+    void rejectsNullPaymentDateAndBlankOrNullCardLast4() {
+        assertThrows(NullPointerException.class,
+                () -> new CashPayment(1, 10, 50.00, null));
+        assertThrows(InvalidInputException.class,
+                () -> new CardPayment(1, 10, 50.00, PAID_AT, null));
+        assertThrows(InvalidInputException.class,
+                () -> new CardPayment(1, 10, 50.00, PAID_AT, "   "));
+    }
+
+    @Test
+    void rejectsNegativeIdsAndNonFiniteAmounts() {
+        assertThrows(InvalidInputException.class,
+                () -> new CashPayment(-1, 10, 50.00, PAID_AT));
+        assertThrows(InvalidInputException.class,
+                () -> new CashPayment(1, -2, 50.00, PAID_AT));
+        assertThrows(InvalidInputException.class,
+                () -> new CashPayment(1, 10, Double.NaN, PAID_AT));
+        assertThrows(InvalidInputException.class,
+                () -> new CashPayment(1, 10, Double.POSITIVE_INFINITY, PAID_AT));
+    }
+
+    @Test
+    void supportsPolymorphicProcessPayment() {
+        Payment cash = new CashPayment(10, 40.00, PAID_AT);
+        Payment card = new CardPayment(10, 60.00, PAID_AT, "9999");
+
+        assertEquals(PaymentMethod.CASH, cash.getMethod());
+        assertEquals(PaymentMethod.CARD, card.getMethod());
+        assertDoesNotThrow(cash::processPayment);
+        assertDoesNotThrow(card::processPayment);
+    }
 }
