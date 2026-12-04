@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -101,6 +102,30 @@ class AuthServiceTest {
         clock.advance(Duration.ofSeconds(1));
         assertSame(admin, authService.login(USERNAME, PASSWORD));
         assertSame(admin, Session.getCurrentUser());
+    }
+
+    @Test
+    void invalidLoginMessageDoesNotEchoThePassword() {
+        String attemptedPassword = "super-secret-attempt";
+
+        InvalidLoginException exception = assertThrows(InvalidLoginException.class,
+                () -> authService.login(USERNAME, attemptedPassword));
+
+        assertFalse(exception.getMessage().contains(attemptedPassword));
+    }
+
+    @Test
+    void expiredLockoutStartsAFreshFailureCount() {
+        failThreeTimes(USERNAME);
+        clock.advance(Duration.ofSeconds(30));
+
+        InvalidLoginException firstFailure = assertThrows(InvalidLoginException.class,
+                () -> authService.login(USERNAME, "wrong-password"));
+        assertTrue(firstFailure.getMessage().contains("Invalid username or password"));
+
+        assertThrows(InvalidLoginException.class,
+                () -> authService.login(USERNAME, "wrong-password"));
+        assertSame(admin, authService.login(USERNAME, PASSWORD));
     }
 
     @Test
