@@ -1,5 +1,6 @@
 package hotel.repository.jdbc;
 
+import hotel.exception.RecordNotFoundException;
 import hotel.exception.StorageException;
 import hotel.model.CardPayment;
 import hotel.model.CashPayment;
@@ -57,9 +58,10 @@ public class JdbcPaymentRepository implements Repository<Payment> {
             statement.executeUpdate();
 
             try (ResultSet keys = statement.getGeneratedKeys()) {
-                if (keys.next()) {
-                    item.setId(keys.getInt(1));
+                if (!keys.next()) {
+                    throw new StorageException("Could not read the generated payment id.");
                 }
+                item.setId(keys.getInt(1));
             }
         } catch (SQLException exception) {
             throw new StorageException("Could not save payment.", exception);
@@ -106,7 +108,11 @@ public class JdbcPaymentRepository implements Repository<Payment> {
              PreparedStatement statement = connection.prepareStatement(UPDATE_SQL)) {
             bindPaymentFields(statement, item);
             statement.setInt(6, item.getId());
-            statement.executeUpdate();
+
+            if (statement.executeUpdate() == 0) {
+                throw new RecordNotFoundException(
+                        "Payment #" + item.getId() + " was not found.");
+            }
         } catch (SQLException exception) {
             throw new StorageException("Could not update payment #" + item.getId() + ".", exception);
         }
@@ -117,7 +123,10 @@ public class JdbcPaymentRepository implements Repository<Payment> {
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(DELETE_SQL)) {
             statement.setInt(1, id);
-            statement.executeUpdate();
+
+            if (statement.executeUpdate() == 0) {
+                throw new RecordNotFoundException("Payment #" + id + " was not found.");
+            }
         } catch (SQLException exception) {
             throw new StorageException("Could not delete payment #" + id + ".", exception);
         }
@@ -140,7 +149,7 @@ public class JdbcPaymentRepository implements Repository<Payment> {
         int id = resultSet.getInt("id");
         int reservationId = resultSet.getInt("reservation_id");
         double amount = resultSet.getDouble("amount");
-        PaymentMethod method = PaymentMethod.valueOf(resultSet.getString("method"));
+        PaymentMethod method = readMethod(resultSet.getString("method"));
         LocalDateTime paymentDate = DateUtil.parseDateTime(resultSet.getString("payment_date"));
         String cardLast4 = resultSet.getString("card_last4");
 
@@ -148,5 +157,17 @@ public class JdbcPaymentRepository implements Repository<Payment> {
             case CASH -> new CashPayment(id, reservationId, amount, paymentDate);
             case CARD -> new CardPayment(id, reservationId, amount, paymentDate, cardLast4);
         };
+    }
+
+    private static PaymentMethod readMethod(String value) {
+        if (value == null) {
+            throw new StorageException("Unknown payment method 'null' in the database.");
+        }
+        try {
+            return PaymentMethod.valueOf(value);
+        } catch (IllegalArgumentException exception) {
+            throw new StorageException(
+                    "Unknown payment method '" + value + "' in the database.", exception);
+        }
     }
 }

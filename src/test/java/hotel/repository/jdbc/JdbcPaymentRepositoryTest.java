@@ -1,6 +1,7 @@
 package hotel.repository.jdbc;
 
 import hotel.exception.InvalidInputException;
+import hotel.exception.RecordNotFoundException;
 import hotel.exception.StorageException;
 import hotel.model.CardPayment;
 import hotel.model.CashPayment;
@@ -114,6 +115,49 @@ class JdbcPaymentRepositoryTest {
         assertEquals(125.50, loadedCard.getAmount());
         assertEquals(updatedTime, loadedCard.getPaymentDate());
         assertEquals("9876", loadedCard.getCardLast4());
+    }
+
+    @Test
+    void updateFromCardToCashClearsCardLast4() throws SQLException {
+        CardPayment card = new CardPayment(2, 90.00, PAYMENT_TIME, "1234");
+        repository.add(card);
+
+        CashPayment cash = new CashPayment(card.getId(), 2, 90.00, PAYMENT_TIME);
+        repository.update(cash);
+
+        Optional<Payment> loaded = repository.getById(card.getId());
+        assertTrue(loaded.isPresent());
+        assertInstanceOf(CashPayment.class, loaded.get());
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT card_last4 FROM payments WHERE id = ?")) {
+            statement.setInt(1, card.getId());
+            try (ResultSet rs = statement.executeQuery()) {
+                assertTrue(rs.next());
+                assertNull(rs.getString("card_last4"));
+            }
+        }
+    }
+
+    @Test
+    void updateMissingPaymentThrowsRecordNotFoundException() {
+        CashPayment missing = new CashPayment(9999, 2, 50.00, PAYMENT_TIME);
+
+        assertThrows(RecordNotFoundException.class, () -> repository.update(missing));
+    }
+
+    @Test
+    void deleteMissingPaymentThrowsRecordNotFoundException() {
+        assertThrows(RecordNotFoundException.class, () -> repository.delete(9999));
+    }
+
+    @Test
+    void updateRejectsForeignKeyViolationAsStorageException() {
+        CashPayment cash = new CashPayment(2, 100.00, PAYMENT_TIME);
+        repository.add(cash);
+        CashPayment orphan = new CashPayment(cash.getId(), 9999, 100.00, PAYMENT_TIME);
+
+        assertThrows(StorageException.class, () -> repository.update(orphan));
     }
 
     @Test
