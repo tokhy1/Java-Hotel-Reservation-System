@@ -97,6 +97,34 @@ class PaymentServiceTest {
     }
 
     @Test
+    void adminCanRecordPayment() {
+        Session.setCurrentUser(admin);
+
+        paymentService.recordPayment(new CashPayment(1, 50.00, PAID_AT));
+
+        assertEquals(150.00, paymentService.getBalance(1));
+    }
+
+    @Test
+    void addingServiceOrderAfterPaymentChangesPaidStatus() {
+        paymentService.recordPayment(new CashPayment(1, 200.00, PAID_AT));
+        assertTrue(paymentService.isPaid(1));
+        assertEquals(0.00, paymentService.getBalance(1));
+
+        serviceOrderRepository.seed(1, new ServiceOrder(1, 1, "LAUNDRY", "Shirt", 1, 25.00));
+
+        assertFalse(paymentService.isPaid(1));
+        assertEquals(25.00, paymentService.getBalance(1));
+        paymentService.recordPayment(new CashPayment(1, 25.00, PAID_AT.plusHours(1)));
+        assertTrue(paymentService.isPaid(1));
+    }
+
+    @Test
+    void recordPaymentRejectsNullPayment() {
+        assertThrows(InvalidInputException.class, () -> paymentService.recordPayment(null));
+    }
+
+    @Test
     void rejectsOverpayment() {
         paymentService.recordPayment(new CashPayment(1, 150.00, PAID_AT));
 
@@ -186,6 +214,16 @@ class PaymentServiceTest {
         // Exceeding 120.00 (200.00 - 80.00) must be rejected
         assertThrows(InvalidPaymentException.class, () -> paymentService.updatePayment(
                 new CashPayment(second.getId(), 1, 120.01, PAID_AT.plusMinutes(10))));
+    }
+
+    @Test
+    void updateMissingReservationThrowsRecordNotFoundException() {
+        CashPayment payment = new CashPayment(1, 50.00, PAID_AT);
+        paymentService.recordPayment(payment);
+        Session.setCurrentUser(admin);
+
+        CashPayment moved = new CashPayment(payment.getId(), 999, 50.00, PAID_AT);
+        assertThrows(RecordNotFoundException.class, () -> paymentService.updatePayment(moved));
     }
 
     @Test
