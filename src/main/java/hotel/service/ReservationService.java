@@ -195,6 +195,7 @@ public class ReservationService {
      * @return rounded room charge
      */
     public double calculateTotal(Room room, LocalDate checkIn, LocalDate checkOut) {
+        Session.requireCurrentUser();
         Validator.requireNotNull(room, "Room");
         int nights = DateUtil.nightsBetween(checkIn, checkOut);
         return roundMoney(room.calculatePrice(nights));

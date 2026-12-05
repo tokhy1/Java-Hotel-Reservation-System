@@ -274,7 +274,11 @@ class ReservationServiceTest {
         assertThrows(UnauthorizedException.class,
                 () -> service.isRoomAvailable(
                         101, LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 12)));
+        assertThrows(UnauthorizedException.class,
+                () -> service.calculateTotal(
+                        single101, LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 12)));
         assertThrows(UnauthorizedException.class, () -> service.addReservation(sample));
+        assertThrows(UnauthorizedException.class, () -> service.updateReservation(sample));
 
         Session.setCurrentUser(new User(
                 99, "Guest Viewer", "01000000099", "view@hotel.local", "viewer",
@@ -286,7 +290,10 @@ class ReservationServiceTest {
         });
 
         assertThrows(UnauthorizedException.class, () -> service.addReservation(sample));
+        assertThrows(UnauthorizedException.class, () -> service.updateReservation(sample));
         assertThrows(UnauthorizedException.class, () -> service.cancelReservation(1));
+        assertEquals(200.00, service.calculateTotal(
+                single101, LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 12)));
 
         Session.setCurrentUser(new Admin(
                 1, "Admin", "01000000000", "admin@hotel.local", "admin"));
