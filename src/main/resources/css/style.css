@@ -559,3 +559,97 @@
     -fx-padding: 3px 10px;
     -fx-background-radius: 999px;
 }
+
+/* Check-in/Check-out & Dashboard */
+.table-action-primary {
+    -fx-background-color: #0284c7;
+    -fx-border-color: #0284c7;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 10px;
+    -fx-cursor: hand;
+}
+
+.table-action-primary:hover {
+    -fx-background-color: #0369a1;
+}
+
+.table-action-primary:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}
+
+.details-panel {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 10px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 10px;
+    -fx-border-width: 1px;
+    -fx-padding: 14px 18px;
+}
+
+.dashboard-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.dashboard-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.kpi-card,
+.kpi-card-available,
+.kpi-card-occupied,
+.kpi-card-maintenance {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 10px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 10px;
+    -fx-border-width: 1px;
+    -fx-padding: 14px 16px;
+}
+
+.kpi-card-available {
+    -fx-border-color: #bbf7d0;
+}
+
+.kpi-card-occupied {
+    -fx-border-color: #fecaca;
+}
+
+.kpi-card-maintenance {
+    -fx-border-color: #fde68a;
+}
+
+.kpi-value {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.occupancy-bar {
+    -fx-pref-height: 10px;
+    -fx-accent: #0284c7;
+}
+
+.card-section-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.chart-container {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8px;
+    -fx-padding: 10px;
+}
+
+.empty-state-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748b;
+    -fx-padding: 24px;
+}

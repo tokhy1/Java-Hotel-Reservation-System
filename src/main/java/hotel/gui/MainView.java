@@ -115,13 +115,7 @@ public class MainView extends BorderPane {
                 new NavItem(
                         "Dashboard",
                         () -> AuthorizationService.hasPermission(Permission.VIEW_DASHBOARD),
-                        () -> showPlaceholder(
-                                "Dashboard",
-                                "Room counts, today's check-ins, occupancy overview"
-                                        + (AuthorizationService.hasPermission(Permission.VIEW_REPORTS)
-                                        ? ", and revenue reports"
-                                        : "")
-                                        + " will appear here in the DashboardView integration.")),
+                        () -> showView(new DashboardView(services.getReportService()))),
                 new NavItem(
                         "Users",
                         () -> AuthorizationService.hasPermission(Permission.MANAGE_STAFF),
@@ -152,9 +146,10 @@ public class MainView extends BorderPane {
                 new NavItem(
                         "Check-in / Check-out",
                         () -> AuthorizationService.hasPermission(Permission.CHECK_IN_OUT),
-                        () -> showPlaceholder(
-                                "Check-in / Check-out",
-                                "Guest arrivals, departures, and final bill settlement will appear here in CheckInOutView.")),
+                        () -> showView(new CheckInOutView(
+                                services.getStayService(),
+                                services.getReservationService(),
+                                services.getPaymentService()))),
                 new NavItem(
                         "Extra Services",
                         () -> AuthorizationService.hasPermission(Permission.MANAGE_SERVICE_ORDERS),
