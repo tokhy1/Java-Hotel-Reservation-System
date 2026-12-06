@@ -28,6 +28,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -78,7 +79,7 @@ public class DashboardView extends ScrollPane {
         this.canViewReports = AuthorizationService.hasPermission(Permission.VIEW_REPORTS);
 
         setFitToWidth(true);
-        getStyleClass().add("dashboard-scroll");
+        getStyleClass().addAll("dashboard-scroll", "nb-dashboard");
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         if (!canViewDashboard) {
@@ -88,6 +89,7 @@ public class DashboardView extends ScrollPane {
 
         VBox content = new VBox(16);
         content.setMaxWidth(Double.MAX_VALUE);
+        content.getStyleClass().add("nb-dashboard-content");
         content.getChildren().addAll(
                 buildHeader(),
                 buildKpiRow(),
@@ -103,17 +105,17 @@ public class DashboardView extends ScrollPane {
 
     private VBox buildUnauthorizedCard() {
         Label tag = new Label("ACCESS RESTRICTED");
-        tag.getStyleClass().add("placeholder-tag");
+        tag.getStyleClass().addAll("placeholder-tag", "nb-count-badge");
 
         Label title = new Label("Unauthorized Access");
-        title.getStyleClass().add("placeholder-title");
+        title.getStyleClass().addAll("placeholder-title", "nb-view-title");
 
         Label message = new Label(
                 "You do not have permission to view the dashboard (VIEW_DASHBOARD required).");
-        message.getStyleClass().add("placeholder-subtitle");
+        message.getStyleClass().addAll("placeholder-subtitle", "nb-view-subtitle");
 
         VBox card = new VBox(12, tag, title, message);
-        card.getStyleClass().add("content-card");
+        card.getStyleClass().addAll("content-card", "nb-card");
         card.setMaxWidth(640);
         return card;
     }
@@ -124,20 +126,22 @@ public class DashboardView extends ScrollPane {
         String role = currentUser != null ? currentUser.getRole().name() : "";
 
         Label title = new Label("Dashboard");
-        title.getStyleClass().add("section-title");
+        title.getStyleClass().addAll("section-title", "nb-view-title");
 
         Label greeting = new Label(String.format(
                 "Welcome, %s (%s) — live hotel occupancy and operations overview.",
                 name, role));
-        greeting.getStyleClass().add("app-subtitle");
+        greeting.getStyleClass().addAll("app-subtitle", "nb-view-subtitle");
+        greeting.setWrapText(true);
 
         VBox titleBox = new VBox(4, title, greeting);
+        titleBox.setMinWidth(180);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button refreshButton = new Button("Refresh Dashboard");
-        refreshButton.getStyleClass().add("primary-button");
+        refreshButton.getStyleClass().addAll("primary-button", "nb-btn", "nb-btn-primary");
         refreshButton.setOnAction(event -> refreshDashboard());
 
         HBox header = new HBox(12, titleBox, spacer, refreshButton);
@@ -145,53 +149,60 @@ public class DashboardView extends ScrollPane {
         return header;
     }
 
-    private HBox buildKpiRow() {
-        VBox totalCard = createKpiCard("Total Rooms", totalRoomsValue, "kpi-card");
-        VBox availableCard = createKpiCard("Available", availableRoomsValue, "kpi-card-available");
-        VBox occupiedCard = createKpiCard("Occupied", occupiedRoomsValue, "kpi-card-occupied");
+    private FlowPane buildKpiRow() {
+        VBox totalCard = createKpiCard(
+                "Total Rooms", totalRoomsValue, "nb-kpi-card-plain");
+        VBox availableCard = createKpiCard(
+                "Available", availableRoomsValue, "nb-kpi-card-lime");
+        VBox occupiedCard = createKpiCard(
+                "Occupied", occupiedRoomsValue, "nb-kpi-card-orange");
         VBox maintenanceCard = createKpiCard(
-                "Maintenance", maintenanceRoomsValue, "kpi-card-maintenance");
+                "Maintenance", maintenanceRoomsValue, "nb-kpi-card-dark");
 
         Label occupancyTitle = new Label("Occupancy Rate");
-        occupancyTitle.getStyleClass().add("metric-label");
+        occupancyTitle.getStyleClass().add("nb-kpi-label");
 
-        occupancyPercentValue.getStyleClass().add("kpi-value");
+        occupancyPercentValue.getStyleClass().add("nb-kpi-value");
         occupancyBar.setMaxWidth(Double.MAX_VALUE);
-        occupancyBar.getStyleClass().add("occupancy-bar");
+        occupancyBar.getStyleClass().add("nb-occupancy-bar");
 
-        VBox occupancyCard = new VBox(6, occupancyTitle, occupancyPercentValue, occupancyBar);
-        occupancyCard.getStyleClass().add("kpi-card");
-        HBox.setHgrow(occupancyCard, Priority.ALWAYS);
+        VBox occupancyCard = new VBox(8, occupancyTitle, occupancyPercentValue, occupancyBar);
+        occupancyCard.getStyleClass().add("nb-kpi-card");
+        occupancyCard.setMinWidth(200);
+        occupancyCard.setPrefWidth(215);
 
-        HBox row = new HBox(12,
+        FlowPane row = new FlowPane(12, 12,
                 totalCard, availableCard, occupiedCard, maintenanceCard, occupancyCard);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }
 
-    private static VBox createKpiCard(String labelText, Label valueLabel, String styleClass) {
+    private static VBox createKpiCard(String labelText, Label valueLabel,
+                                      String variantClass) {
         Label label = new Label(labelText);
-        label.getStyleClass().add("metric-label");
-        valueLabel.getStyleClass().add("kpi-value");
+        label.getStyleClass().add("nb-kpi-label");
+        valueLabel.getStyleClass().add("nb-kpi-value");
 
         VBox card = new VBox(6, label, valueLabel);
-        card.getStyleClass().add(styleClass);
-        HBox.setHgrow(card, Priority.ALWAYS);
+        card.getStyleClass().addAll("nb-kpi-card", variantClass);
+        card.setMinWidth(128);
+        card.setPrefWidth(140);
         return card;
     }
 
     private VBox buildTodayCheckInsCard() {
         Label sectionTitle = new Label("Today's Scheduled Check-ins");
-        sectionTitle.getStyleClass().add("card-section-title");
+        sectionTitle.getStyleClass().add("nb-card-section-title");
 
         configureCheckInsTable();
         checkInsTable.setItems(todayCheckIns);
+        checkInsTable.getStyleClass().add("nb-table");
         checkInsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         checkInsTable.setPrefHeight(220);
         checkInsTable.setPlaceholder(new Label("No check-ins scheduled for today."));
 
-        VBox card = new VBox(10, sectionTitle, checkInsTable);
-        card.getStyleClass().add("table-card");
+        VBox card = new VBox(12, sectionTitle, checkInsTable);
+        card.getStyleClass().addAll("table-card", "nb-table-card");
         return card;
     }
 
@@ -232,12 +243,19 @@ public class DashboardView extends ScrollPane {
                     return;
                 }
                 Label pill = new Label(status.name());
-                pill.getStyleClass().add(switch (status) {
-                    case CONFIRMED -> "res-badge-confirmed";
-                    case CHECKED_IN -> "res-badge-checked-in";
-                    case CHECKED_OUT -> "res-badge-checked-out";
-                    case CANCELLED -> "res-badge-cancelled";
-                });
+                pill.getStyleClass().addAll(
+                        switch (status) {
+                            case CONFIRMED -> "res-badge-confirmed";
+                            case CHECKED_IN -> "res-badge-checked-in";
+                            case CHECKED_OUT -> "res-badge-checked-out";
+                            case CANCELLED -> "res-badge-cancelled";
+                        },
+                        switch (status) {
+                            case CONFIRMED -> "nb-stat-confirmed";
+                            case CHECKED_IN -> "nb-stat-checked-in";
+                            case CHECKED_OUT -> "nb-stat-total";
+                            case CANCELLED -> "nb-stat-cancelled";
+                        });
                 setGraphic(pill);
                 setText(null);
             }
@@ -249,42 +267,41 @@ public class DashboardView extends ScrollPane {
 
     private VBox buildRevenueCard() {
         Label sectionTitle = new Label("Daily Revenue / Recorded Payments");
-        sectionTitle.getStyleClass().add("card-section-title");
+        sectionTitle.getStyleClass().add("nb-card-section-title");
 
         totalRevenueLabel = new Label("Period Total: $0.00");
-        totalRevenueLabel.getStyleClass().add("count-badge");
+        totalRevenueLabel.getStyleClass().addAll("count-badge", "nb-count-badge");
 
         revenueFromPicker = new DatePicker();
         revenueFromPicker.setPromptText("From date");
         revenueFromPicker.setPrefWidth(135);
+        revenueFromPicker.getStyleClass().add("nb-date");
         revenueFromPicker.valueProperty().addListener((obs, o, n) -> renderRevenueChart());
 
         revenueToPicker = new DatePicker();
         revenueToPicker.setPromptText("To date");
         revenueToPicker.setPrefWidth(135);
+        revenueToPicker.getStyleClass().add("nb-date");
         revenueToPicker.valueProperty().addListener((obs, o, n) -> renderRevenueChart());
 
         Button clearDatesButton = new Button("Clear");
-        clearDatesButton.getStyleClass().add("secondary-button");
+        clearDatesButton.getStyleClass().addAll("secondary-button", "nb-btn");
         clearDatesButton.setOnAction(event -> {
             revenueFromPicker.setValue(null);
             revenueToPicker.setValue(null);
         });
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox topBar = new HBox(10,
-                sectionTitle, spacer,
-                revenueFromPicker, revenueToPicker, clearDatesButton, totalRevenueLabel);
+        FlowPane topBar = new FlowPane(10, 8,
+                sectionTitle, revenueFromPicker, revenueToPicker,
+                clearDatesButton, totalRevenueLabel);
         topBar.setAlignment(Pos.CENTER_LEFT);
 
         chartContainer = new StackPane();
-        chartContainer.getStyleClass().add("chart-container");
+        chartContainer.getStyleClass().addAll("chart-container", "nb-chart-container");
         chartContainer.setMinHeight(260);
 
         VBox card = new VBox(12, topBar, chartContainer);
-        card.getStyleClass().add("table-card");
+        card.getStyleClass().addAll("table-card", "nb-table-card");
         return card;
     }
 
@@ -313,7 +330,7 @@ public class DashboardView extends ScrollPane {
                 renderRevenueChart();
             }
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Dashboard Refresh Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Dashboard Refresh Failed", exception.getMessage());
         }
     }
 
@@ -343,7 +360,7 @@ public class DashboardView extends ScrollPane {
 
         if (filtered.isEmpty()) {
             Label emptyLabel = new Label("No recorded payments match the selected date range.");
-            emptyLabel.getStyleClass().add("empty-state-label");
+            emptyLabel.getStyleClass().addAll("empty-state-label", "nb-empty-state");
             chartContainer.getChildren().setAll(emptyLabel);
             return;
         }
@@ -356,6 +373,7 @@ public class DashboardView extends ScrollPane {
 
         BarChart<String, Number> chart = new BarChart<>(xAxis, yAxis);
         chart.setTitle("Daily Revenue / Recorded Payments");
+        chart.getStyleClass().add("nb-chart");
         chart.setLegendVisible(false);
         chart.setAnimated(false);
         chart.setPrefHeight(260);

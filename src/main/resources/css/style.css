@@ -1430,3 +1430,377 @@
     -fx-border-color: #FF633E;
     -fx-border-width: 3px;
 }
+
+/* ==========================================================================
+   Neo-Brutalist batch 3 (Payments, Extra Services, Check-in/Out, Dashboard).
+
+   Same palette, typography, and isolation rules as the pilot and batch 2.
+   Only nb-* classes are added; no existing selector is changed.
+   ========================================================================== */
+
+/* Selected reservation / context strip */
+.nb-info-line {
+    -fx-background-color: #F3EFE5;
+    -fx-border-color: #FF633E;
+    -fx-border-width: 0 0 0 4px;
+    -fx-padding: 8px 10px;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 12px;
+    -fx-text-fill: #171717;
+}
+
+/* Financial summary cards (PaymentView) */
+.nb-fin-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-padding: 14px 16px;
+    -fx-effect: dropshadow(gaussian, #171717, 0, 0, 4, 4);
+}
+
+.nb-fin-card-cream {
+    -fx-background-color: #F3EFE5;
+}
+
+.nb-fin-card-dark {
+    -fx-background-color: #171717;
+}
+
+.nb-fin-card-lime {
+    -fx-background-color: #D9FF43;
+}
+
+.nb-fin-card-orange {
+    -fx-background-color: #FF633E;
+}
+
+.nb-fin-label {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3D3D3D;
+}
+
+.nb-fin-value {
+    -fx-font-family: "Arial Black";
+    -fx-font-size: 20px;
+    -fx-text-fill: #171717;
+}
+
+.nb-fin-card-dark .nb-fin-label {
+    -fx-text-fill: #F3EFE5;
+}
+
+.nb-fin-card-dark .nb-fin-value {
+    -fx-text-fill: #D9FF43;
+}
+
+/* PAID / UNPAID indicator */
+.nb-pay-status {
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-font-family: "Arial Black";
+    -fx-font-size: 12px;
+    -fx-text-fill: #171717;
+    -fx-padding: 6px 12px;
+    -fx-effect: dropshadow(gaussian, #171717, 0, 0, 3, 3);
+}
+
+.nb-pay-paid {
+    -fx-background-color: #D9FF43;
+}
+
+.nb-pay-unpaid {
+    -fx-background-color: #FF633E;
+}
+
+/* CASH / CARD method pills */
+.nb-method-cash,
+.nb-method-card {
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 3px 8px;
+}
+
+.nb-method-cash {
+    -fx-background-color: #D9FF43;
+    -fx-text-fill: #171717;
+}
+
+.nb-method-card {
+    -fx-background-color: #171717;
+    -fx-text-fill: #D9FF43;
+}
+
+/* FOOD / LAUNDRY / service total pills */
+.nb-badge-food,
+.nb-badge-laundry,
+.nb-badge-money {
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 9px;
+    -fx-effect: dropshadow(gaussian, #171717, 0, 0, 2, 2);
+}
+
+.nb-badge-food {
+    -fx-background-color: #D9FF43;
+    -fx-text-fill: #171717;
+}
+
+.nb-badge-laundry {
+    -fx-background-color: #FF633E;
+    -fx-text-fill: #171717;
+}
+
+.nb-badge-money {
+    -fx-background-color: #171717;
+    -fx-text-fill: #D9FF43;
+}
+
+.nb-service-total {
+    -fx-font-family: "Arial Black";
+    -fx-font-size: 13px;
+    -fx-padding: 6px 12px;
+}
+
+/* Live charge preview in the Add Service dialog */
+.nb-charge-preview {
+    -fx-background-color: #D9FF43;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-padding: 6px 10px;
+    -fx-font-family: "Arial Black";
+    -fx-font-size: 13px;
+    -fx-text-fill: #171717;
+}
+
+/* Checked-out summary badge */
+.nb-stat-checked-out {
+    -fx-background-color: #F3EFE5;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #171717;
+    -fx-padding: 5px 10px;
+    -fx-effect: dropshadow(gaussian, #171717, 0, 0, 2, 2);
+}
+
+/* Check-in is the positive primary row action */
+.nb-table-action-primary {
+    -fx-background-color: #D9FF43;
+}
+
+.nb-table-action-primary:hover {
+    -fx-background-color: #FF633E;
+}
+
+/* Stay and final-bill details panel */
+.nb-details-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 3px;
+    -fx-border-radius: 0;
+    -fx-padding: 16px 18px;
+    -fx-effect: dropshadow(gaussian, #171717, 0, 0, 5, 5);
+}
+
+.nb-detail-title {
+    -fx-font-family: "Arial Black";
+    -fx-font-size: 14px;
+    -fx-text-fill: #171717;
+}
+
+.nb-detail-key {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5A5A5A;
+}
+
+.nb-detail-value {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #171717;
+}
+
+.nb-detail-item {
+    -fx-min-width: 150px;
+    -fx-pref-width: 180px;
+}
+
+.nb-detail-total {
+    -fx-background-color: #D9FF43;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-padding: 4px 10px;
+    -fx-font-family: "Arial Black";
+    -fx-font-size: 15px;
+    -fx-text-fill: #171717;
+}
+
+/* Dashboard surface and KPI cards */
+.nb-dashboard,
+.nb-dashboard > .viewport,
+.nb-dashboard-content {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.nb-kpi-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 3px;
+    -fx-border-radius: 0;
+    -fx-padding: 16px 18px;
+    -fx-effect: dropshadow(gaussian, #171717, 0, 0, 5, 5);
+}
+
+.nb-kpi-card-plain {
+    -fx-background-color: #F3EFE5;
+}
+
+.nb-kpi-card-lime {
+    -fx-background-color: #D9FF43;
+}
+
+.nb-kpi-card-orange {
+    -fx-background-color: #FF633E;
+}
+
+.nb-kpi-card-dark {
+    -fx-background-color: #171717;
+}
+
+.nb-kpi-label {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3D3D3D;
+}
+
+.nb-kpi-value {
+    -fx-font-family: "Arial Black";
+    -fx-font-size: 34px;
+    -fx-text-fill: #171717;
+}
+
+.nb-kpi-card-dark .nb-kpi-label {
+    -fx-text-fill: #F3EFE5;
+}
+
+.nb-kpi-card-dark .nb-kpi-value {
+    -fx-text-fill: #D9FF43;
+}
+
+.nb-occupancy-bar {
+    -fx-pref-height: 18px;
+    -fx-accent: #D9FF43;
+}
+
+.nb-occupancy-bar .track {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+}
+
+.nb-occupancy-bar .bar {
+    -fx-background-color: #D9FF43;
+    -fx-background-radius: 0;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.nb-card-section-title {
+    -fx-font-family: "Arial Black";
+    -fx-font-size: 15px;
+    -fx-text-fill: #171717;
+}
+
+/* Revenue chart */
+.nb-chart-container {
+    -fx-background-color: #F3EFE5;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-padding: 12px;
+}
+
+.nb-chart {
+    -fx-background-color: transparent;
+    -fx-padding: 4px;
+}
+
+.nb-chart .chart-plot-background {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #171717;
+    -fx-border-width: 1px;
+}
+
+.nb-chart .chart-bar {
+    -fx-bar-fill: #D9FF43;
+    -fx-background-color: #D9FF43;
+    -fx-background-radius: 0;
+}
+
+.nb-chart .chart-bar:hover {
+    -fx-bar-fill: #FF633E;
+    -fx-background-color: #FF633E;
+}
+
+.nb-chart .axis {
+    -fx-tick-label-fill: #171717;
+}
+
+.nb-chart .axis-label {
+    -fx-text-fill: #171717;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.nb-chart .chart-title {
+    -fx-text-fill: #171717;
+    -fx-font-family: "Arial Black";
+    -fx-font-size: 13px;
+}
+
+.nb-chart .axis-tick-mark,
+.nb-chart .axis-minor-tick-mark {
+    -fx-stroke: #171717;
+}
+
+.nb-chart .chart-vertical-grid-lines,
+.nb-chart .chart-horizontal-grid-lines {
+    -fx-stroke: #C9C4B6;
+}
+
+.nb-empty-state {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-text-fill: #5A5A5A;
+    -fx-padding: 32px;
+}

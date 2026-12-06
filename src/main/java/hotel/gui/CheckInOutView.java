@@ -28,7 +28,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -65,7 +65,7 @@ public class CheckInOutView extends VBox {
     private final TableView<Reservation> reservationTable = new TableView<>();
 
     private final Label detailHeaderLabel = new Label("Select a reservation to inspect stay details.");
-    private final GridPane detailGrid = new GridPane();
+    private final FlowPane detailGrid = new FlowPane(18, 14);
 
     /**
      * Creates the check-in / check-out management view.
@@ -83,7 +83,8 @@ public class CheckInOutView extends VBox {
         this.paymentService = Objects.requireNonNull(
                 paymentService, "PaymentService is required.");
 
-        setSpacing(14);
+        getStyleClass().add("nb-screen");
+        setSpacing(16);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         if (!AuthorizationService.hasPermission(Permission.CHECK_IN_OUT)) {
@@ -105,51 +106,71 @@ public class CheckInOutView extends VBox {
 
     private VBox buildUnauthorizedCard() {
         Label tag = new Label("ACCESS RESTRICTED");
-        tag.getStyleClass().add("placeholder-tag");
+        tag.getStyleClass().addAll("placeholder-tag", "nb-count-badge");
 
         Label title = new Label("Unauthorized Access");
-        title.getStyleClass().add("placeholder-title");
+        title.getStyleClass().addAll("placeholder-title", "nb-view-title");
 
         Label message = new Label(
                 "You do not have permission to perform check-in or check-out (CHECK_IN_OUT required).");
-        message.getStyleClass().add("placeholder-subtitle");
+        message.getStyleClass().addAll("placeholder-subtitle", "nb-view-subtitle");
 
         VBox card = new VBox(12, tag, title, message);
-        card.getStyleClass().add("content-card");
+        card.getStyleClass().addAll("content-card", "nb-card");
         card.setMaxWidth(640);
         return card;
     }
 
     private HBox buildHeader() {
         Label title = new Label("Check-in / Check-out Management");
-        title.getStyleClass().add("section-title");
+        title.getStyleClass().addAll("section-title", "nb-view-title");
 
         Label subtitle = new Label(
                 "Process guest arrivals and departures and review final stay bills.");
-        subtitle.getStyleClass().add("app-subtitle");
+        subtitle.getStyleClass().addAll("app-subtitle", "nb-view-subtitle");
+        subtitle.setWrapText(true);
 
         VBox titleBox = new VBox(4, title, subtitle);
+        titleBox.setMinWidth(180);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        totalBadge.getStyleClass().add("count-badge");
-        confirmedBadge.getStyleClass().add("res-badge-confirmed");
-        checkedInBadge.getStyleClass().add("res-badge-checked-in");
-        checkedOutBadge.getStyleClass().add("res-badge-checked-out");
+        totalBadge.getStyleClass().addAll(
+                "count-badge", "nb-count-badge", "nb-stat-total");
+        confirmedBadge.getStyleClass().addAll(
+                "res-badge-confirmed", "nb-stat-confirmed");
+        checkedInBadge.getStyleClass().addAll(
+                "res-badge-checked-in", "nb-stat-checked-in");
+        checkedOutBadge.getStyleClass().addAll(
+                "res-badge-checked-out", "nb-stat-checked-out");
 
-        HBox statsBox = new HBox(8, totalBadge, confirmedBadge, checkedInBadge, checkedOutBadge);
+        FlowPane statsBox = new FlowPane(8, 8,
+                totalBadge, confirmedBadge, checkedInBadge, checkedOutBadge);
         statsBox.setAlignment(Pos.CENTER_RIGHT);
+        statsBox.setPrefWrapLength(440);
+        statsBox.setMaxWidth(450);
+
+        // Keep the long page title readable at 900x600.
+        widthProperty().addListener((obs, oldWidth, newWidth) -> {
+            boolean compact = newWidth.doubleValue() < 780;
+            title.getStyleClass().remove("nb-title-compact");
+            if (compact) {
+                title.getStyleClass().add("nb-title-compact");
+            }
+            statsBox.setPrefWrapLength(compact ? 290 : 440);
+            statsBox.setMaxWidth(compact ? 300 : 450);
+        });
 
         HBox header = new HBox(12, titleBox, spacer, statsBox);
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
     }
 
-    private HBox buildToolbar() {
+    private FlowPane buildToolbar() {
         searchField.setPromptText("Search by reservation ID, customer name, or room #...");
         searchField.setPrefWidth(290);
-        HBox.setHgrow(searchField, Priority.SOMETIMES);
+        searchField.getStyleClass().add("nb-field");
 
         statusFilterCombo.getItems().setAll(
                 ALL_STATUSES,
@@ -158,16 +179,16 @@ public class CheckInOutView extends VBox {
                 ReservationStatus.CHECKED_OUT.name(),
                 ReservationStatus.CANCELLED.name());
         statusFilterCombo.setValue(ALL_STATUSES);
+        statusFilterCombo.setPrefWidth(150);
+        statusFilterCombo.getStyleClass().add("nb-combo");
 
         Button refreshButton = new Button("Refresh");
-        refreshButton.getStyleClass().add("secondary-button");
+        refreshButton.getStyleClass().addAll("secondary-button", "nb-btn");
         refreshButton.setOnAction(event -> loadReservations());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox toolbar = new HBox(10, searchField, statusFilterCombo, spacer, refreshButton);
-        toolbar.getStyleClass().add("toolbar-bar");
+        FlowPane toolbar = new FlowPane(10, 8,
+                searchField, statusFilterCombo, refreshButton);
+        toolbar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         toolbar.setAlignment(Pos.CENTER_LEFT);
         return toolbar;
     }
@@ -178,11 +199,12 @@ public class CheckInOutView extends VBox {
         SortedList<Reservation> sortedReservations = new SortedList<>(filteredReservations);
         sortedReservations.comparatorProperty().bind(reservationTable.comparatorProperty());
         reservationTable.setItems(sortedReservations);
+        reservationTable.getStyleClass().add("nb-table");
         reservationTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         reservationTable.setPlaceholder(new Label("No reservations match the current filters."));
 
         VBox card = new VBox(reservationTable);
-        card.getStyleClass().add("table-card");
+        card.getStyleClass().addAll("table-card", "nb-table-card");
         VBox.setVgrow(reservationTable, Priority.ALWAYS);
         return card;
     }
@@ -229,7 +251,8 @@ public class CheckInOutView extends VBox {
                     return;
                 }
                 Label pill = new Label(status.name());
-                pill.getStyleClass().add(statusBadgeStyle(status));
+                pill.getStyleClass().addAll(
+                        statusBadgeStyle(status), statusNeoBadgeStyle(status));
                 setGraphic(pill);
                 setText(null);
             }
@@ -255,8 +278,10 @@ public class CheckInOutView extends VBox {
             private final HBox box = new HBox(8, checkInBtn, checkOutBtn);
 
             {
-                checkInBtn.getStyleClass().add("table-action-primary");
-                checkOutBtn.getStyleClass().add("table-action-button");
+                checkInBtn.getStyleClass().addAll(
+                        "table-action-primary", "nb-table-action", "nb-table-action-primary");
+                checkOutBtn.getStyleClass().addAll(
+                        "table-action-button", "nb-table-action");
                 box.setAlignment(Pos.CENTER_LEFT);
 
                 checkInBtn.setOnAction(event -> {
@@ -290,13 +315,12 @@ public class CheckInOutView extends VBox {
     }
 
     private VBox buildDetailsCard() {
-        detailHeaderLabel.getStyleClass().add("form-label");
+        detailHeaderLabel.getStyleClass().addAll("form-label", "nb-detail-title");
 
-        detailGrid.setHgap(24);
-        detailGrid.setVgap(8);
+        detailGrid.setAlignment(Pos.TOP_LEFT);
 
-        VBox card = new VBox(10, detailHeaderLabel, detailGrid);
-        card.getStyleClass().add("details-panel");
+        VBox card = new VBox(12, detailHeaderLabel, detailGrid);
+        card.getStyleClass().addAll("details-panel", "nb-details-card");
         return card;
     }
 
@@ -336,7 +360,7 @@ public class CheckInOutView extends VBox {
 
     private void loadReservations() {
         if (!AuthorizationService.hasPermission(Permission.CHECK_IN_OUT)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to manage stays.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to manage stays.");
             return;
         }
         try {
@@ -357,7 +381,7 @@ public class CheckInOutView extends VBox {
                 updateDetailsPanel(reservationTable.getSelectionModel().getSelectedItem());
             }
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Failed", exception.getMessage());
         }
     }
 
@@ -385,54 +409,90 @@ public class CheckInOutView extends VBox {
             return;
         }
 
-        detailHeaderLabel.setText("Stay & Final Bill Details - Reservation #" + reservation.getId());
+        detailHeaderLabel.setText(
+                "Stay & Final Bill Details — Reservation #" + reservation.getId());
 
         Customer customer = reservation.getCustomer();
         Room room = reservation.getRoom();
 
-        String finalBillText;
-        String paymentStatusText;
+        String finalBillText = "Unavailable";
+        String paymentStatusText = "Unavailable";
+        String balanceText = "Unavailable";
+        String extraServicesText = "Unavailable";
+        boolean paid = false;
         try {
             double finalBill = stayService.calculateFinalBill(reservation.getId());
             finalBillText = String.format("$%.2f", finalBill);
-            boolean paid = paymentService.isPaid(reservation.getId());
+            paid = paymentService.isPaid(reservation.getId());
             double balance = paymentService.getBalance(reservation.getId());
-            paymentStatusText = paid
-                    ? "PAID ($0.00 remaining)"
-                    : String.format("UNPAID ($%.2f remaining)", balance);
+            balanceText = String.format("$%.2f", balance);
+            paymentStatusText = paid ? "PAID" : "UNPAID";
+            double extraServices = Math.max(0.0,
+                    Math.round((finalBill - reservation.getTotalPrice()) * 100.0) / 100.0);
+            extraServicesText = String.format("$%.2f", extraServices);
         } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
-            finalBillText = "Unavailable";
             paymentStatusText = "Unavailable";
         }
 
-        addDetailCell(0, 0, "Guest:", customer.getName());
-        addDetailCell(2, 0, "Room:", String.format("#%d (%s, Floor %d)",
+        addDetailCell("Guest:", customer.getName());
+        addDetailCell("Room:", String.format("#%d (%s, Floor %d)",
                 room.getRoomNumber(), room.getType(), room.getFloor()));
-        addDetailCell(4, 0, "Status:", reservation.getStatus().name());
+        addDetailPill("Status:", reservation.getStatus().name(),
+                statusBadgeStyle(reservation.getStatus()),
+                statusNeoBadgeStyle(reservation.getStatus()));
 
-        addDetailCell(0, 1, "Stay Dates:", String.format("%s to %s (%d nights)",
+        addDetailCell("Stay Dates:", String.format("%s to %s",
                 DateUtil.formatDate(reservation.getCheckIn()),
-                DateUtil.formatDate(reservation.getCheckOut()),
-                reservation.getNights()));
-        addDetailCell(2, 1, "Room Charge:", String.format("$%.2f", reservation.getTotalPrice()));
-        addDetailCell(4, 1, "Final Bill:", finalBillText + " | " + paymentStatusText);
+                DateUtil.formatDate(reservation.getCheckOut())));
+        addDetailCell("Nights:", reservation.getNights()
+                + (reservation.getNights() == 1 ? " night" : " nights"));
+        addDetailPill("Payment:", paymentStatusText,
+                paid ? "payment-badge-paid" : "payment-badge-unpaid",
+                paid ? "nb-pay-paid" : "nb-pay-unpaid");
+
+        addDetailCell("Room Charge:", String.format("$%.2f", reservation.getTotalPrice()));
+        addDetailCell("Extra Services:", extraServicesText);
+        addDetailCell("Final Bill:", finalBillText, "nb-detail-total");
+        addDetailCell("Remaining Balance:", balanceText);
     }
 
-    private void addDetailCell(int col, int row, String labelText, String valueText) {
+    private void addDetailCell(String labelText, String valueText,
+                               String... valueClasses) {
         Label label = new Label(labelText);
-        label.getStyleClass().add("form-label");
+        label.getStyleClass().addAll("form-label", "nb-detail-key");
+
         Label value = new Label(valueText);
-        detailGrid.add(label, col, row);
-        detailGrid.add(value, col + 1, row);
+        value.getStyleClass().add("nb-detail-value");
+        value.getStyleClass().addAll(valueClasses);
+        value.setWrapText(true);
+        value.setMaxWidth(300);
+
+        VBox item = new VBox(3, label, value);
+        item.getStyleClass().add("nb-detail-item");
+        detailGrid.getChildren().add(item);
+    }
+
+    private void addDetailPill(String labelText, String valueText,
+                               String... pillClasses) {
+        Label label = new Label(labelText);
+        label.getStyleClass().addAll("form-label", "nb-detail-key");
+
+        Label pill = new Label(valueText);
+        pill.getStyleClass().addAll(pillClasses);
+        pill.setMaxWidth(Region.USE_PREF_SIZE);
+
+        VBox item = new VBox(4, label, pill);
+        item.getStyleClass().add("nb-detail-item");
+        detailGrid.getChildren().add(item);
     }
 
     private void handleCheckIn(Reservation reservation) {
         if (!AuthorizationService.hasPermission(Permission.CHECK_IN_OUT)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to check in guests.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to check in guests.");
             return;
         }
         if (reservation.getStatus() != ReservationStatus.CONFIRMED) {
-            AlertHelper.showWarning(
+            AlertHelper.showWarningNeo(
                     "Check-in Not Allowed",
                     "Only CONFIRMED reservations can be checked in.");
             return;
@@ -448,29 +508,29 @@ public class CheckInOutView extends VBox {
                 DateUtil.formatDate(reservation.getCheckIn()),
                 DateUtil.formatDate(reservation.getCheckOut()));
 
-        if (!AlertHelper.confirm("Confirm Check-in", message)) {
+        if (!AlertHelper.confirmNeo("Confirm Check-in", message)) {
             return;
         }
 
         try {
             stayService.checkIn(reservation.getId());
             loadReservations();
-            AlertHelper.showInfo("Check-in Complete",
+            AlertHelper.showInfoNeo("Check-in Complete",
                     String.format("Reservation #%d is now CHECKED_IN and Room #%d is OCCUPIED.",
                             reservation.getId(), reservation.getRoomNumber()));
         } catch (InvalidOperationException | RecordNotFoundException
                  | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Check-in Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Check-in Failed", exception.getMessage());
         }
     }
 
     private void handleCheckOut(Reservation reservation) {
         if (!AuthorizationService.hasPermission(Permission.CHECK_IN_OUT)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to check out guests.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to check out guests.");
             return;
         }
         if (reservation.getStatus() != ReservationStatus.CHECKED_IN) {
-            AlertHelper.showWarning(
+            AlertHelper.showWarningNeo(
                     "Check-out Not Allowed",
                     "Only CHECKED_IN reservations can be checked out.");
             return;
@@ -481,7 +541,7 @@ public class CheckInOutView extends VBox {
         try {
             finalBill = stayService.calculateFinalBill(reservation.getId());
         } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Bill Calculation Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Bill Calculation Failed", exception.getMessage());
             return;
         }
         double extraServices = Math.max(0.0, Math.round((finalBill - roomCharge) * 100.0) / 100.0);
@@ -502,19 +562,19 @@ public class CheckInOutView extends VBox {
                 extraServices,
                 finalBill);
 
-        if (!AlertHelper.confirm("Confirm Check-out", message)) {
+        if (!AlertHelper.confirmNeo("Confirm Check-out", message)) {
             return;
         }
 
         try {
             stayService.checkOut(reservation.getId());
             loadReservations();
-            AlertHelper.showInfo("Check-out Complete",
+            AlertHelper.showInfoNeo("Check-out Complete",
                     String.format("Reservation #%d is now CHECKED_OUT and Room #%d is AVAILABLE.",
                             reservation.getId(), reservation.getRoomNumber()));
         } catch (InvalidOperationException | RecordNotFoundException
                  | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Check-out Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Check-out Failed", exception.getMessage());
         }
     }
 
@@ -524,6 +584,15 @@ public class CheckInOutView extends VBox {
             case CHECKED_IN -> "res-badge-checked-in";
             case CHECKED_OUT -> "res-badge-checked-out";
             case CANCELLED -> "res-badge-cancelled";
+        };
+    }
+
+    private static String statusNeoBadgeStyle(ReservationStatus status) {
+        return switch (status) {
+            case CONFIRMED -> "nb-stat-confirmed";
+            case CHECKED_IN -> "nb-stat-checked-in";
+            case CHECKED_OUT -> "nb-stat-total";
+            case CANCELLED -> "nb-stat-cancelled";
         };
     }
 }

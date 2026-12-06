@@ -200,7 +200,11 @@ public class MainView extends BorderPane {
         if (view instanceof UserView
                 || view instanceof CustomerView
                 || view instanceof RoomView
-                || view instanceof ReservationView) {
+                || view instanceof ReservationView
+                || view instanceof PaymentView
+                || view instanceof ExtraServiceView
+                || view instanceof CheckInOutView
+                || view instanceof DashboardView) {
             contentContainer.getStyleClass().add("nb-content-active");
         }
         contentContainer.getChildren().setAll(view);

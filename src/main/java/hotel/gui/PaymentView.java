@@ -35,6 +35,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -103,7 +104,8 @@ public class PaymentView extends VBox {
         this.canRecordPayments = AuthorizationService.hasPermission(Permission.RECORD_PAYMENTS);
         this.canManagePayments = AuthorizationService.hasPermission(Permission.MANAGE_PAYMENTS);
 
-        setSpacing(14);
+        getStyleClass().add("nb-screen");
+        setSpacing(16);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         if (!canRecordPayments && !canManagePayments) {
@@ -125,35 +127,38 @@ public class PaymentView extends VBox {
 
     private VBox buildUnauthorizedCard() {
         Label tag = new Label("ACCESS RESTRICTED");
-        tag.getStyleClass().add("placeholder-tag");
+        tag.getStyleClass().addAll("placeholder-tag", "nb-count-badge");
 
         Label title = new Label("Unauthorized Access");
-        title.getStyleClass().add("placeholder-title");
+        title.getStyleClass().addAll("placeholder-title", "nb-view-title");
 
         Label message = new Label(
                 "You do not have permission to view or record payments.");
-        message.getStyleClass().add("placeholder-subtitle");
+        message.getStyleClass().addAll("placeholder-subtitle", "nb-view-subtitle");
 
         VBox card = new VBox(12, tag, title, message);
-        card.getStyleClass().add("content-card");
+        card.getStyleClass().addAll("content-card", "nb-card");
         card.setMaxWidth(640);
         return card;
     }
 
     private HBox buildHeader() {
         Label title = new Label("Payment Management");
-        title.getStyleClass().add("section-title");
+        title.getStyleClass().addAll("section-title", "nb-view-title");
 
         Label subtitle = new Label(
                 "Record cash or card payments, track partial balances, and inspect reservation billing.");
-        subtitle.getStyleClass().add("app-subtitle");
+        subtitle.getStyleClass().addAll("app-subtitle", "nb-view-subtitle");
+        subtitle.setWrapText(true);
 
         VBox titleBox = new VBox(4, title, subtitle);
+        titleBox.setMinWidth(180);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        paidStatusBadge.getStyleClass().add("payment-badge-unpaid");
+        paidStatusBadge.getStyleClass().addAll(
+                "payment-badge-unpaid", "nb-pay-status", "nb-pay-unpaid");
 
         HBox header = new HBox(12, titleBox, spacer, paidStatusBadge);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -163,78 +168,86 @@ public class PaymentView extends VBox {
     private VBox buildReservationBar() {
         reservationSearchField.setPromptText("Filter reservations by ID, customer, or room #...");
         reservationSearchField.setPrefWidth(250);
+        reservationSearchField.getStyleClass().add("nb-field");
         reservationSearchField.textProperty().addListener(
                 (obs, oldVal, newVal) -> filterReservations(newVal));
 
         Label selectorLabel = new Label("Reservation:");
-        selectorLabel.getStyleClass().add("form-label");
+        selectorLabel.getStyleClass().addAll("form-label", "nb-label");
 
         reservationCombo.setPrefWidth(400);
+        reservationCombo.getStyleClass().add("nb-combo");
         reservationCombo.setConverter(reservationConverter());
         reservationCombo.setOnAction(event -> refreshSelectedReservation());
         HBox.setHgrow(reservationCombo, Priority.SOMETIMES);
 
         Button refreshButton = new Button("Refresh");
-        refreshButton.getStyleClass().add("secondary-button");
+        refreshButton.getStyleClass().addAll("secondary-button", "nb-btn");
         refreshButton.setOnAction(event -> loadReservations());
 
-        HBox topRow = new HBox(10,
+        FlowPane topRow = new FlowPane(10, 8,
                 reservationSearchField, selectorLabel, reservationCombo, refreshButton);
         topRow.setAlignment(Pos.CENTER_LEFT);
 
-        reservationInfoLabel.getStyleClass().add("app-note");
-        reservationInfoLabel.setStyle("-fx-text-alignment: left;");
+        reservationInfoLabel.getStyleClass().addAll("app-note", "nb-info-line");
+        reservationInfoLabel.setWrapText(true);
 
-        VBox bar = new VBox(6, topRow, reservationInfoLabel);
-        bar.getStyleClass().add("toolbar-bar");
+        VBox bar = new VBox(8, topRow, reservationInfoLabel);
+        bar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         return bar;
     }
 
-    private HBox buildFinancialSummaryCard() {
-        HBox summary = new HBox(14,
+    private FlowPane buildFinancialSummaryCard() {
+        FlowPane summary = new FlowPane(12, 12,
                 createMetricCard("Room Charge", roomChargeValue),
-                createMetricCard("Extra Services", extraServicesValue),
-                createMetricCard("Total Bill", totalBillValue),
-                createMetricCard("Total Paid", totalPaidValue),
-                createMetricCard("Remaining Balance", remainingBalanceValue));
+                createMetricCard("Extra Services", extraServicesValue,
+                        "nb-fin-card-cream"),
+                createMetricCard("Total Bill", totalBillValue,
+                        "nb-fin-card-dark"),
+                createMetricCard("Total Paid", totalPaidValue,
+                        "nb-fin-card-lime"),
+                createMetricCard("Remaining Balance", remainingBalanceValue,
+                        "nb-fin-card-orange"));
         summary.setAlignment(Pos.CENTER_LEFT);
         return summary;
     }
 
-    private static VBox createMetricCard(String titleText, Label valueLabel) {
+    private static VBox createMetricCard(String titleText, Label valueLabel,
+                                         String... variantClasses) {
         Label title = new Label(titleText);
-        title.getStyleClass().add("metric-label");
-        valueLabel.getStyleClass().add("metric-value");
+        title.getStyleClass().add("nb-fin-label");
+        valueLabel.getStyleClass().add("nb-fin-value");
 
-        VBox card = new VBox(4, title, valueLabel);
-        card.getStyleClass().add("metric-card");
-        HBox.setHgrow(card, Priority.ALWAYS);
+        VBox card = new VBox(6, title, valueLabel);
+        card.getStyleClass().addAll("nb-fin-card");
+        card.getStyleClass().addAll(variantClasses);
+        card.setMinWidth(132);
+        card.setPrefWidth(150);
         return card;
     }
 
-    private HBox buildToolbar() {
+    private FlowPane buildToolbar() {
         Label historyLabel = new Label("Payment History");
-        historyLabel.getStyleClass().add("form-label");
+        historyLabel.getStyleClass().addAll("form-label", "nb-label");
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        recordPaymentButton.getStyleClass().add("primary-button");
+        recordPaymentButton.getStyleClass().addAll(
+                "primary-button", "nb-btn", "nb-btn-primary");
         recordPaymentButton.setOnAction(event -> openRecordPaymentDialog());
         if (!canRecordPayments) {
             recordPaymentButton.setVisible(false);
             recordPaymentButton.setManaged(false);
         }
 
-        HBox toolbar = new HBox(10, historyLabel, spacer, recordPaymentButton);
-        toolbar.getStyleClass().add("toolbar-bar");
+        FlowPane toolbar = new FlowPane(10, 8, historyLabel, recordPaymentButton);
+        toolbar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
         if (canManagePayments) {
-            correctAmountButton.getStyleClass().add("secondary-button");
+            correctAmountButton.getStyleClass().addAll("secondary-button", "nb-btn");
             correctAmountButton.setOnAction(event -> handleCorrectAmount());
 
-            voidPaymentButton.getStyleClass().add("danger-button");
+            voidPaymentButton.getStyleClass().addAll(
+                    "danger-button", "nb-btn", "nb-btn-danger");
             voidPaymentButton.setOnAction(event -> handleVoidPayment());
 
             toolbar.getChildren().addAll(correctAmountButton, voidPaymentButton);
@@ -247,11 +260,12 @@ public class PaymentView extends VBox {
         configureTableColumns();
 
         paymentTable.setItems(payments);
+        paymentTable.getStyleClass().add("nb-table");
         paymentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         paymentTable.setPlaceholder(new Label("No payments recorded for this reservation."));
 
         VBox card = new VBox(paymentTable);
-        card.getStyleClass().add("table-card");
+        card.getStyleClass().addAll("table-card", "nb-table-card");
         VBox.setVgrow(paymentTable, Priority.ALWAYS);
         return card;
     }
@@ -286,9 +300,13 @@ public class PaymentView extends VBox {
                     return;
                 }
                 Label pill = new Label(method.name());
-                pill.getStyleClass().add(method == PaymentMethod.CASH
-                        ? "method-badge-cash"
-                        : "method-badge-card");
+                pill.getStyleClass().addAll(
+                        method == PaymentMethod.CASH
+                                ? "method-badge-cash"
+                                : "method-badge-card",
+                        method == PaymentMethod.CASH
+                                ? "nb-method-cash"
+                                : "nb-method-card");
                 setGraphic(pill);
                 setText(null);
             }
@@ -335,7 +353,7 @@ public class PaymentView extends VBox {
             }
             refreshSelectedReservation();
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Failed", exception.getMessage());
         }
     }
 
@@ -401,14 +419,17 @@ public class PaymentView extends VBox {
 
             paidStatusBadge.setText(paid ? "PAID" : "UNPAID");
             paidStatusBadge.getStyleClass().removeAll(
-                    "payment-badge-paid", "payment-badge-unpaid");
+                    "payment-badge-paid", "payment-badge-unpaid",
+                    "nb-pay-paid", "nb-pay-unpaid");
             paidStatusBadge.getStyleClass().add(
                     paid ? "payment-badge-paid" : "payment-badge-unpaid");
+            paidStatusBadge.getStyleClass().add(
+                    paid ? "nb-pay-paid" : "nb-pay-unpaid");
 
             recordPaymentButton.setDisable(
                     selected.getStatus() == ReservationStatus.CANCELLED || paid);
         } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Payments Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Payments Failed", exception.getMessage());
         }
     }
 
@@ -419,23 +440,25 @@ public class PaymentView extends VBox {
         totalPaidValue.setText("$0.00");
         remainingBalanceValue.setText("$0.00");
         paidStatusBadge.setText("UNPAID");
-        paidStatusBadge.getStyleClass().removeAll("payment-badge-paid", "payment-badge-unpaid");
-        paidStatusBadge.getStyleClass().add("payment-badge-unpaid");
+        paidStatusBadge.getStyleClass().removeAll(
+                "payment-badge-paid", "payment-badge-unpaid",
+                "nb-pay-paid", "nb-pay-unpaid");
+        paidStatusBadge.getStyleClass().addAll("payment-badge-unpaid", "nb-pay-unpaid");
         recordPaymentButton.setDisable(true);
     }
 
     private void openRecordPaymentDialog() {
         if (!canRecordPayments || !AuthorizationService.hasPermission(Permission.RECORD_PAYMENTS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to record payments.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to record payments.");
             return;
         }
         Reservation selected = reservationCombo.getValue();
         if (selected == null) {
-            AlertHelper.showWarning("No Reservation Selected", "Please select a reservation.");
+            AlertHelper.showWarningNeo("No Reservation Selected", "Please select a reservation.");
             return;
         }
         if (selected.getStatus() == ReservationStatus.CANCELLED) {
-            AlertHelper.showWarning(
+            AlertHelper.showWarningNeo(
                     "Cancelled Reservation",
                     "Payments cannot be recorded for a cancelled reservation.");
             return;
@@ -445,7 +468,7 @@ public class PaymentView extends VBox {
         try {
             currentBalance = paymentService.getBalance(selected.getId());
         } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Balance Error", exception.getMessage());
+            AlertHelper.showErrorNeo("Balance Error", exception.getMessage());
             return;
         }
 
@@ -506,6 +529,7 @@ public class PaymentView extends VBox {
         grid.add(cardLast4Field, 1, 3);
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
 
         Button saveButton = (Button) dialog.getDialogPane().lookupButton(payButtonType);
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
@@ -523,13 +547,13 @@ public class PaymentView extends VBox {
 
                 paymentService.recordPayment(payment);
                 refreshSelectedReservation();
-                AlertHelper.showInfo("Payment Recorded",
+                AlertHelper.showInfoNeo("Payment Recorded",
                         String.format("Recorded %s payment of $%.2f for reservation #%d.",
                                 method, payment.getAmount(), selected.getId()));
             } catch (InvalidInputException | InvalidPaymentException
                      | RecordNotFoundException | UnauthorizedException
                      | StorageException exception) {
-                AlertHelper.showError("Payment Failed", exception.getMessage());
+                AlertHelper.showErrorNeo("Payment Failed", exception.getMessage());
                 event.consume();
             }
         });
@@ -539,12 +563,12 @@ public class PaymentView extends VBox {
 
     private void handleCorrectAmount() {
         if (!canManagePayments || !AuthorizationService.hasPermission(Permission.MANAGE_PAYMENTS)) {
-            AlertHelper.showError("Unauthorized", "Only administrators can correct payments.");
+            AlertHelper.showErrorNeo("Unauthorized", "Only administrators can correct payments.");
             return;
         }
         Payment selected = paymentTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            AlertHelper.showWarning("No Payment Selected", "Please select a payment to correct.");
+            AlertHelper.showWarningNeo("No Payment Selected", "Please select a payment to correct.");
             return;
         }
 
@@ -571,6 +595,7 @@ public class PaymentView extends VBox {
         grid.add(amountField, 1, 1);
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
 
         Button saveButton = (Button) dialog.getDialogPane().lookupButton(saveButtonType);
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
@@ -592,13 +617,13 @@ public class PaymentView extends VBox {
 
                 paymentService.updatePayment(corrected);
                 refreshSelectedReservation();
-                AlertHelper.showInfo("Payment Updated",
+                AlertHelper.showInfoNeo("Payment Updated",
                         String.format("Payment #%d corrected to $%.2f.",
                                 corrected.getId(), corrected.getAmount()));
             } catch (InvalidInputException | InvalidPaymentException
                      | RecordNotFoundException | UnauthorizedException
                      | StorageException exception) {
-                AlertHelper.showError("Correction Failed", exception.getMessage());
+                AlertHelper.showErrorNeo("Correction Failed", exception.getMessage());
                 event.consume();
             }
         });
@@ -608,12 +633,12 @@ public class PaymentView extends VBox {
 
     private void handleVoidPayment() {
         if (!canManagePayments || !AuthorizationService.hasPermission(Permission.MANAGE_PAYMENTS)) {
-            AlertHelper.showError("Unauthorized", "Only administrators can void payments.");
+            AlertHelper.showErrorNeo("Unauthorized", "Only administrators can void payments.");
             return;
         }
         Payment selected = paymentTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            AlertHelper.showWarning("No Payment Selected", "Please select a payment to void.");
+            AlertHelper.showWarningNeo("No Payment Selected", "Please select a payment to void.");
             return;
         }
 
@@ -625,17 +650,17 @@ public class PaymentView extends VBox {
                 selected.getAmount(),
                 selected.getMethod());
 
-        if (!AlertHelper.confirm("Confirm VOID PAYMENT", message)) {
+        if (!AlertHelper.confirmNeo("Confirm VOID PAYMENT", message)) {
             return;
         }
 
         try {
             paymentService.voidPayment(selected.getId());
             refreshSelectedReservation();
-            AlertHelper.showInfo("Payment Voided",
+            AlertHelper.showInfoNeo("Payment Voided",
                     "Payment #" + selected.getId() + " was voided.");
         } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Void Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Void Failed", exception.getMessage());
         }
     }
 

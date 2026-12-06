@@ -34,6 +34,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -88,7 +89,8 @@ public class ExtraServiceView extends VBox {
         this.reservationService = Objects.requireNonNull(
                 reservationService, "ReservationService is required.");
 
-        setSpacing(14);
+        getStyleClass().add("nb-screen");
+        setSpacing(16);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         if (!AuthorizationService.hasPermission(Permission.MANAGE_SERVICE_ORDERS)) {
@@ -110,42 +112,59 @@ public class ExtraServiceView extends VBox {
 
     private VBox buildUnauthorizedCard() {
         Label tag = new Label("ACCESS RESTRICTED");
-        tag.getStyleClass().add("placeholder-tag");
+        tag.getStyleClass().addAll("placeholder-tag", "nb-count-badge");
 
         Label title = new Label("Unauthorized Access");
-        title.getStyleClass().add("placeholder-title");
+        title.getStyleClass().addAll("placeholder-title", "nb-view-title");
 
         Label message = new Label(
                 "You do not have permission to manage extra services (MANAGE_SERVICE_ORDERS required).");
-        message.getStyleClass().add("placeholder-subtitle");
+        message.getStyleClass().addAll("placeholder-subtitle", "nb-view-subtitle");
 
         VBox card = new VBox(12, tag, title, message);
-        card.getStyleClass().add("content-card");
+        card.getStyleClass().addAll("content-card", "nb-card");
         card.setMaxWidth(640);
         return card;
     }
 
     private HBox buildHeader() {
         Label title = new Label("Extra Services Management");
-        title.getStyleClass().add("section-title");
+        title.getStyleClass().addAll("section-title", "nb-view-title");
 
         Label subtitle = new Label(
                 "Add food and laundry service orders to reservations, adjust quantities, and track service charges.");
-        subtitle.getStyleClass().add("app-subtitle");
+        subtitle.getStyleClass().addAll("app-subtitle", "nb-view-subtitle");
+        subtitle.setWrapText(true);
 
         VBox titleBox = new VBox(4, title, subtitle);
+        titleBox.setMinWidth(180);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        countBadge.getStyleClass().add("count-badge");
-        foodTotalBadge.getStyleClass().add("service-badge-food");
-        laundryTotalBadge.getStyleClass().add("service-badge-laundry");
-        serviceTotalBadge.getStyleClass().add("count-badge");
+        countBadge.getStyleClass().addAll("count-badge", "nb-count-badge");
+        foodTotalBadge.getStyleClass().addAll("service-badge-food", "nb-badge-food");
+        laundryTotalBadge.getStyleClass().addAll(
+                "service-badge-laundry", "nb-badge-laundry");
+        serviceTotalBadge.getStyleClass().addAll(
+                "count-badge", "nb-badge-money", "nb-service-total");
 
-        HBox summaryBox = new HBox(8,
+        FlowPane summaryBox = new FlowPane(8, 8,
                 countBadge, foodTotalBadge, laundryTotalBadge, serviceTotalBadge);
         summaryBox.setAlignment(Pos.CENTER_RIGHT);
+        summaryBox.setPrefWrapLength(440);
+        summaryBox.setMaxWidth(450);
+
+        // The long page title and four summary badges need more room at 900x600.
+        widthProperty().addListener((obs, oldWidth, newWidth) -> {
+            boolean compact = newWidth.doubleValue() < 780;
+            title.getStyleClass().remove("nb-title-compact");
+            if (compact) {
+                title.getStyleClass().add("nb-title-compact");
+            }
+            summaryBox.setPrefWrapLength(compact ? 260 : 440);
+            summaryBox.setMaxWidth(compact ? 270 : 450);
+        });
 
         HBox header = new HBox(12, titleBox, spacer, summaryBox);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -154,57 +173,58 @@ public class ExtraServiceView extends VBox {
 
     private VBox buildReservationBar() {
         Label selectorLabel = new Label("Reservation:");
-        selectorLabel.getStyleClass().add("form-label");
+        selectorLabel.getStyleClass().addAll("form-label", "nb-label");
 
         reservationCombo.setPrefWidth(460);
+        reservationCombo.getStyleClass().add("nb-combo");
         reservationCombo.setConverter(reservationConverter());
         reservationCombo.setOnAction(event -> loadOrdersForSelectedReservation());
 
         Button reloadReservationsButton = new Button("Reload Reservations");
-        reloadReservationsButton.getStyleClass().add("secondary-button");
+        reloadReservationsButton.getStyleClass().addAll("secondary-button", "nb-btn");
         reloadReservationsButton.setOnAction(event -> loadReservations());
 
-        HBox topRow = new HBox(10, selectorLabel, reservationCombo, reloadReservationsButton);
+        FlowPane topRow = new FlowPane(10, 8,
+                selectorLabel, reservationCombo, reloadReservationsButton);
         topRow.setAlignment(Pos.CENTER_LEFT);
 
-        reservationInfoLabel.getStyleClass().add("app-note");
-        reservationInfoLabel.setStyle("-fx-text-alignment: left;");
+        reservationInfoLabel.getStyleClass().addAll("app-note", "nb-info-line");
+        reservationInfoLabel.setWrapText(true);
 
-        VBox bar = new VBox(6, topRow, reservationInfoLabel);
-        bar.getStyleClass().add("toolbar-bar");
+        VBox bar = new VBox(8, topRow, reservationInfoLabel);
+        bar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         return bar;
     }
 
-    private HBox buildToolbar() {
+    private FlowPane buildToolbar() {
         typeFilterCombo.getItems().setAll(
                 ALL_TYPES, FoodService.TYPE, LaundryService.TYPE);
         typeFilterCombo.setValue(ALL_TYPES);
+        typeFilterCombo.setPrefWidth(132);
+        typeFilterCombo.getStyleClass().add("nb-combo");
 
         searchField.setPromptText("Search by order ID or item name...");
         searchField.setPrefWidth(240);
-        HBox.setHgrow(searchField, Priority.SOMETIMES);
+        searchField.getStyleClass().add("nb-field");
 
         Button refreshButton = new Button("Refresh");
-        refreshButton.getStyleClass().add("secondary-button");
+        refreshButton.getStyleClass().addAll("secondary-button", "nb-btn");
         refreshButton.setOnAction(event -> loadOrdersForSelectedReservation());
 
         Button addButton = new Button("Add Service");
-        addButton.getStyleClass().add("primary-button");
+        addButton.getStyleClass().addAll("primary-button", "nb-btn", "nb-btn-primary");
         addButton.setOnAction(event -> openAddOrderDialog());
 
-        updateQtyButton.getStyleClass().add("secondary-button");
+        updateQtyButton.getStyleClass().addAll("secondary-button", "nb-btn");
         updateQtyButton.setOnAction(event -> handleUpdateQuantity());
 
-        removeButton.getStyleClass().add("danger-button");
+        removeButton.getStyleClass().addAll("danger-button", "nb-btn", "nb-btn-danger");
         removeButton.setOnAction(event -> handleRemoveOrder());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox toolbar = new HBox(10,
-                typeFilterCombo, searchField, refreshButton, spacer,
+        FlowPane toolbar = new FlowPane(10, 8,
+                typeFilterCombo, searchField, refreshButton,
                 addButton, updateQtyButton, removeButton);
-        toolbar.getStyleClass().add("toolbar-bar");
+        toolbar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         toolbar.setAlignment(Pos.CENTER_LEFT);
         return toolbar;
     }
@@ -215,11 +235,12 @@ public class ExtraServiceView extends VBox {
         SortedList<ServiceOrder> sortedOrders = new SortedList<>(filteredOrders);
         sortedOrders.comparatorProperty().bind(orderTable.comparatorProperty());
         orderTable.setItems(sortedOrders);
+        orderTable.getStyleClass().add("nb-table");
         orderTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         orderTable.setPlaceholder(new Label("No extra service orders for this reservation."));
 
         VBox card = new VBox(orderTable);
-        card.getStyleClass().add("table-card");
+        card.getStyleClass().addAll("table-card", "nb-table-card");
         VBox.setVgrow(orderTable, Priority.ALWAYS);
         return card;
     }
@@ -251,9 +272,13 @@ public class ExtraServiceView extends VBox {
                     return;
                 }
                 Label pill = new Label(type);
-                pill.getStyleClass().add(FoodService.TYPE.equals(type)
-                        ? "service-badge-food"
-                        : "service-badge-laundry");
+                pill.getStyleClass().addAll(
+                        FoodService.TYPE.equals(type)
+                                ? "service-badge-food"
+                                : "service-badge-laundry",
+                        FoodService.TYPE.equals(type)
+                                ? "nb-badge-food"
+                                : "nb-badge-laundry");
                 setGraphic(pill);
                 setText(null);
             }
@@ -343,7 +368,7 @@ public class ExtraServiceView extends VBox {
             }
             loadOrdersForSelectedReservation();
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Failed", exception.getMessage());
         }
     }
 
@@ -372,7 +397,7 @@ public class ExtraServiceView extends VBox {
             masterOrders.setAll(orders);
             updateSummaryBadges(orders, serviceTotal);
         } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Orders Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Orders Failed", exception.getMessage());
         }
     }
 
@@ -401,7 +426,7 @@ public class ExtraServiceView extends VBox {
 
     private void openAddOrderDialog() {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_SERVICE_ORDERS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to add service orders.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to add service orders.");
             return;
         }
 
@@ -409,11 +434,11 @@ public class ExtraServiceView extends VBox {
         try {
             reservations = reservationService.getAllReservations();
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Failed", exception.getMessage());
             return;
         }
         if (reservations.isEmpty()) {
-            AlertHelper.showWarning("No Reservations", "Create a reservation before adding services.");
+            AlertHelper.showWarningNeo("No Reservations", "Create a reservation before adding services.");
             return;
         }
 
@@ -457,7 +482,7 @@ public class ExtraServiceView extends VBox {
         quantityField.setPromptText("Positive integer");
 
         Label previewLabel = new Label("$0.00");
-        previewLabel.getStyleClass().add("form-label");
+        previewLabel.getStyleClass().addAll("form-label", "nb-charge-preview");
 
         Runnable updatePreview = () -> {
             try {
@@ -491,6 +516,7 @@ public class ExtraServiceView extends VBox {
         grid.add(previewLabel, 1, row);
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
 
         Button saveButton = (Button) dialog.getDialogPane().lookupButton(addButtonType);
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
@@ -513,12 +539,12 @@ public class ExtraServiceView extends VBox {
                         .ifPresent(reservationCombo::setValue);
                 loadOrdersForSelectedReservation();
 
-                AlertHelper.showInfo("Service Order Added",
+                AlertHelper.showInfoNeo("Service Order Added",
                         String.format("Added %s (%d x %s) to reservation #%d.",
                                 serviceType, quantity, itemName, targetReservation.getId()));
             } catch (InvalidInputException | RecordNotFoundException
                      | UnauthorizedException | StorageException exception) {
-                AlertHelper.showError("Add Order Failed", exception.getMessage());
+                AlertHelper.showErrorNeo("Add Order Failed", exception.getMessage());
                 event.consume();
             }
         });
@@ -528,12 +554,12 @@ public class ExtraServiceView extends VBox {
 
     private void handleUpdateQuantity() {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_SERVICE_ORDERS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to update service orders.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to update service orders.");
             return;
         }
         ServiceOrder selected = orderTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            AlertHelper.showWarning("No Order Selected", "Please select a service order first.");
+            AlertHelper.showWarningNeo("No Order Selected", "Please select a service order first.");
             return;
         }
 
@@ -560,6 +586,7 @@ public class ExtraServiceView extends VBox {
         grid.add(qtyField, 1, 1);
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
 
         Button saveButton = (Button) dialog.getDialogPane().lookupButton(saveButtonType);
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
@@ -567,11 +594,11 @@ public class ExtraServiceView extends VBox {
                 int newQuantity = parseIntField(qtyField.getText(), "Quantity");
                 serviceOrderService.updateQuantity(selected.getId(), newQuantity);
                 loadOrdersForSelectedReservation();
-                AlertHelper.showInfo("Quantity Updated",
+                AlertHelper.showInfoNeo("Quantity Updated",
                         "Order #" + selected.getId() + " quantity updated to " + newQuantity + ".");
             } catch (InvalidInputException | RecordNotFoundException
                      | UnauthorizedException | StorageException exception) {
-                AlertHelper.showError("Update Failed", exception.getMessage());
+                AlertHelper.showErrorNeo("Update Failed", exception.getMessage());
                 event.consume();
             }
         });
@@ -581,12 +608,12 @@ public class ExtraServiceView extends VBox {
 
     private void handleRemoveOrder() {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_SERVICE_ORDERS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to remove service orders.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to remove service orders.");
             return;
         }
         ServiceOrder selected = orderTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            AlertHelper.showWarning("No Order Selected", "Please select a service order first.");
+            AlertHelper.showWarningNeo("No Order Selected", "Please select a service order first.");
             return;
         }
 
@@ -597,18 +624,18 @@ public class ExtraServiceView extends VBox {
                 selected.getQuantity(),
                 selected.getCharge());
 
-        if (!AlertHelper.confirm("Remove Service Order", message)) {
+        if (!AlertHelper.confirmNeo("Remove Service Order", message)) {
             return;
         }
 
         try {
             serviceOrderService.removeOrder(selected.getId());
             loadOrdersForSelectedReservation();
-            AlertHelper.showInfo("Order Removed",
+            AlertHelper.showInfoNeo("Order Removed",
                     "Removed '" + selected.getItemName() + "' from reservation #"
                             + selected.getReservationId() + ".");
         } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Remove Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Remove Failed", exception.getMessage());
         }
     }
 
