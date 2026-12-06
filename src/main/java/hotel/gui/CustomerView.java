@@ -26,6 +26,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -59,6 +60,7 @@ public class CustomerView extends VBox {
         this.customerService = Objects.requireNonNull(
                 customerService, "CustomerService is required.");
 
+        getStyleClass().add("nb-screen");
         setSpacing(16);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
@@ -77,58 +79,59 @@ public class CustomerView extends VBox {
 
     private VBox buildUnauthorizedCard() {
         Label tag = new Label("ACCESS RESTRICTED");
-        tag.getStyleClass().add("placeholder-tag");
+        tag.getStyleClass().addAll("placeholder-tag", "nb-count-badge");
 
         Label title = new Label("Unauthorized Access");
-        title.getStyleClass().add("placeholder-title");
+        title.getStyleClass().addAll("placeholder-title", "nb-view-title");
 
         Label message = new Label(
                 "You do not have permission to manage customers (MANAGE_CUSTOMERS required).");
-        message.getStyleClass().add("placeholder-subtitle");
+        message.getStyleClass().addAll("placeholder-subtitle", "nb-view-subtitle");
 
         VBox card = new VBox(12, tag, title, message);
-        card.getStyleClass().add("content-card");
+        card.getStyleClass().addAll("content-card", "nb-card");
         card.setMaxWidth(640);
         return card;
     }
 
     private HBox buildHeader() {
         Label title = new Label("Customer Management");
-        title.getStyleClass().add("section-title");
+        title.getStyleClass().addAll("section-title", "nb-view-title");
 
         Label subtitle = new Label(
                 "Register guests, search by name, phone, or national ID, and maintain guest records.");
-        subtitle.getStyleClass().add("app-subtitle");
+        subtitle.getStyleClass().addAll("app-subtitle", "nb-view-subtitle");
+        subtitle.setWrapText(true);
 
         VBox titleBox = new VBox(4, title, subtitle);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        countBadge.getStyleClass().add("count-badge");
+        countBadge.getStyleClass().addAll("count-badge", "nb-count-badge");
 
         HBox header = new HBox(12, titleBox, spacer, countBadge);
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
     }
 
-    private HBox buildToolbar() {
+    private FlowPane buildToolbar() {
         searchField.setPromptText("Search by name, phone, or national ID...");
         searchField.setPrefWidth(280);
-        HBox.setHgrow(searchField, Priority.SOMETIMES);
+        searchField.getStyleClass().add("nb-field");
 
         Button refreshButton = new Button("Refresh");
-        refreshButton.getStyleClass().add("secondary-button");
+        refreshButton.getStyleClass().addAll("secondary-button", "nb-btn");
         refreshButton.setOnAction(event -> {
             searchField.clear();
             loadCustomers();
         });
 
         Button addButton = new Button("Add Customer");
-        addButton.getStyleClass().add("primary-button");
+        addButton.getStyleClass().addAll("primary-button", "nb-btn", "nb-btn-primary");
         addButton.setOnAction(event -> openCustomerDialog(null));
 
-        editButton.getStyleClass().add("secondary-button");
+        editButton.getStyleClass().addAll("secondary-button", "nb-btn");
         editButton.setOnAction(event -> {
             Customer selected = requireSelectedCustomer();
             if (selected != null) {
@@ -136,16 +139,13 @@ public class CustomerView extends VBox {
             }
         });
 
-        deleteButton.getStyleClass().add("danger-button");
+        deleteButton.getStyleClass().addAll("danger-button", "nb-btn", "nb-btn-danger");
         deleteButton.setOnAction(event -> handleDelete());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox toolbar = new HBox(10,
-                searchField, refreshButton, spacer,
+        FlowPane toolbar = new FlowPane(10, 8,
+                searchField, refreshButton,
                 addButton, editButton, deleteButton);
-        toolbar.getStyleClass().add("toolbar-bar");
+        toolbar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         toolbar.setAlignment(Pos.CENTER_LEFT);
         return toolbar;
     }
@@ -154,6 +154,7 @@ public class CustomerView extends VBox {
         configureTableColumns();
 
         customerTable.setItems(customers);
+        customerTable.getStyleClass().add("nb-table");
         customerTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         customerTable.setPlaceholder(new Label("No customers found."));
         customerTable.setRowFactory(table -> {
@@ -167,7 +168,7 @@ public class CustomerView extends VBox {
         });
 
         VBox card = new VBox(customerTable);
-        card.getStyleClass().add("table-card");
+        card.getStyleClass().addAll("table-card", "nb-table-card");
         VBox.setVgrow(customerTable, Priority.ALWAYS);
         return card;
     }
@@ -211,7 +212,7 @@ public class CustomerView extends VBox {
 
     private void loadCustomers() {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_CUSTOMERS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to view customers.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to view customers.");
             return;
         }
         try {
@@ -219,7 +220,7 @@ public class CustomerView extends VBox {
             customers.setAll(all);
             updateCountBadge(all.size(), all.size());
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Failed", exception.getMessage());
         }
     }
 
@@ -235,7 +236,7 @@ public class CustomerView extends VBox {
             customers.setAll(matches);
             updateCountBadge(matches.size(), all.size());
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Search Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Search Failed", exception.getMessage());
         }
     }
 
@@ -249,7 +250,7 @@ public class CustomerView extends VBox {
 
     private void openCustomerDialog(Customer existingCustomer) {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_CUSTOMERS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to manage customers.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to manage customers.");
             return;
         }
 
@@ -305,6 +306,7 @@ public class CustomerView extends VBox {
         grid.add(addressField, 1, row);
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
 
         Button saveButton = (Button) dialog.getDialogPane().lookupButton(saveButtonType);
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
@@ -321,18 +323,18 @@ public class CustomerView extends VBox {
                 if (isEdit) {
                     customerService.updateCustomer(model);
                     runSearch(searchField.getText());
-                    AlertHelper.showInfo("Customer Updated",
+                    AlertHelper.showInfoNeo("Customer Updated",
                             "Customer '" + model.getName() + "' was updated.");
                 } else {
                     customerService.addCustomer(model);
                     runSearch(searchField.getText());
-                    AlertHelper.showInfo("Customer Added",
+                    AlertHelper.showInfoNeo("Customer Added",
                             "Customer '" + model.getName() + "' was registered.");
                 }
             } catch (InvalidInputException | DuplicateRecordException
                      | RecordNotFoundException | UnauthorizedException
                      | StorageException exception) {
-                AlertHelper.showError(
+                AlertHelper.showErrorNeo(
                         isEdit ? "Update Failed" : "Registration Failed",
                         exception.getMessage());
                 event.consume();
@@ -344,7 +346,7 @@ public class CustomerView extends VBox {
 
     private void handleDelete() {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_CUSTOMERS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to delete customers.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to delete customers.");
             return;
         }
         Customer selected = requireSelectedCustomer();
@@ -352,7 +354,7 @@ public class CustomerView extends VBox {
             return;
         }
 
-        boolean confirmed = AlertHelper.confirm(
+        boolean confirmed = AlertHelper.confirmNeo(
                 "Delete Customer",
                 "Delete customer #" + selected.getId() + " (" + selected.getName() + ")?");
         if (!confirmed) {
@@ -362,18 +364,18 @@ public class CustomerView extends VBox {
         try {
             customerService.deleteCustomer(selected.getId());
             runSearch(searchField.getText());
-            AlertHelper.showInfo("Customer Deleted",
+            AlertHelper.showInfoNeo("Customer Deleted",
                     "Customer '" + selected.getName() + "' was deleted.");
         } catch (InvalidOperationException | RecordNotFoundException
                  | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Delete Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Delete Failed", exception.getMessage());
         }
     }
 
     private Customer requireSelectedCustomer() {
         Customer selected = customerTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            AlertHelper.showWarning("No Customer Selected", "Please select a customer from the table.");
+            AlertHelper.showWarningNeo("No Customer Selected", "Please select a customer from the table.");
         }
         return selected;
     }

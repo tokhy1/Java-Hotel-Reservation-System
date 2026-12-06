@@ -197,7 +197,10 @@ public class MainView extends BorderPane {
 
     private void showView(Node view) {
         contentContainer.getStyleClass().remove("nb-content-active");
-        if (view instanceof UserView) {
+        if (view instanceof UserView
+                || view instanceof CustomerView
+                || view instanceof RoomView
+                || view instanceof ReservationView) {
             contentContainer.getStyleClass().add("nb-content-active");
         }
         contentContainer.getChildren().setAll(view);

@@ -1,10 +1,12 @@
-# Neo-Brutalist Design System (Pilot)
+# Neo-Brutalist Design System
 
-Handoff reference for the two-screen visual pilot: `LoginView`, `UserView`,
-and the shared `MainView` sidebar/header.
+Handoff reference for the redesigned screens: `LoginView`, `UserView`,
+`CustomerView`, `RoomView`, `ReservationView`, and the shared `MainView`
+sidebar/header.
 
-> The other eight feature screens keep their original styling until they are
-> redesigned in later, individually approved tasks.
+> The remaining feature screens (`PaymentView`, `CheckInOutView`,
+> `ExtraServiceView`, `DashboardView`) keep their original styling until they
+> are redesigned in later, individually approved tasks.
 
 ---
 
@@ -43,8 +45,9 @@ JavaFX 17 CSS has no custom properties, so hex values are repeated in
 - Existing global selectors are untouched; the pilot section is appended to
   `src/main/resources/css/style.css`.
 - `MainView` adds `nb-content-active` to the content container only while a
-  `UserView` is displayed. Other views therefore keep the original content
-  background and padding.
+  redesigned management view (`UserView`, `CustomerView`, `RoomView`,
+  `ReservationView`) is displayed. Other views therefore keep the original
+  content background and padding.
 - Other views reuse base classes such as `primary-button`, `toolbar-bar`, and
   `table-card`; those base rules were not modified.
 
@@ -88,6 +91,40 @@ JavaFX 17 CSS has no custom properties, so hex values are repeated in
 | `nb-table-card`, `nb-table` | Table frame and TableView |
 | `nb-badge-admin`, `nb-badge-receptionist` | Role pills |
 
+### Customer management (`CustomerView`)
+
+| Class | Purpose |
+|---|---|
+| `nb-screen` | Root marker for the redesigned content surface |
+| `nb-view-title`, `nb-view-subtitle`, `nb-count-badge` | Page header |
+| `nb-toolbar` | Wrapping search and action bar |
+| `nb-field`, `nb-btn`, `nb-btn-primary`, `nb-btn-danger` | Inputs and buttons |
+| `nb-table-card`, `nb-table` | Table frame and TableView |
+| `nb-card` | Unauthorized-state card |
+
+### Room management (`RoomView`)
+
+| Class | Purpose |
+|---|---|
+| `nb-screen` | Root marker for the redesigned content surface |
+| `nb-view-title`, `nb-view-subtitle`, `nb-count-badge` | Page header |
+| `nb-stat-total`, `nb-stat-available`, `nb-stat-occupied`, `nb-stat-maintenance` | Inventory statistics and status pills |
+| `nb-toolbar` | Wrapping filter and availability bars |
+| `nb-field`, `nb-combo`, `nb-date`, `nb-btn` | Inputs and buttons |
+| `nb-table-card`, `nb-table` | Table frame and TableView |
+
+### Reservation management (`ReservationView`)
+
+| Class | Purpose |
+|---|---|
+| `nb-screen` | Root marker for the redesigned content surface |
+| `nb-view-title`, `nb-view-subtitle`, `nb-count-badge` | Page header |
+| `nb-title-compact` | Smaller title below 780 px content width |
+| `nb-stat-total`, `nb-stat-confirmed`, `nb-stat-checked-in`, `nb-stat-cancelled` | Status statistics and pills |
+| `nb-toolbar`, `nb-field`, `nb-combo`, `nb-date`, `nb-btn` | Filters, date pickers, and buttons |
+| `nb-table-card`, `nb-table`, `nb-table-compact` | Table frame and dense data grid |
+| `nb-table-action`, `nb-table-action-danger` | Compact row actions |
+
 ### Dialogs (`AlertHelper`)
 
 | Class / API | Purpose |
@@ -99,12 +136,15 @@ JavaFX 17 CSS has no custom properties, so hex values are repeated in
 The original `showInfo`, `showWarning`, `showError`, and `confirm` methods are
 unchanged and still use the default JavaFX appearance.
 
-## 6. Files changed by the pilot
+## 6. Files changed by the redesign
 
-- `src/main/resources/css/style.css` (appended pilot section only)
+- `src/main/resources/css/style.css` (appended `nb-*` sections only)
 - `src/main/java/hotel/gui/LoginView.java`
 - `src/main/java/hotel/gui/MainView.java`
 - `src/main/java/hotel/gui/UserView.java`
+- `src/main/java/hotel/gui/CustomerView.java`
+- `src/main/java/hotel/gui/RoomView.java`
+- `src/main/java/hotel/gui/ReservationView.java`
 - `src/main/java/hotel/gui/AlertHelper.java` (opt-in methods only)
 - `docs/neo-brutalist-design.md` (this document)
 

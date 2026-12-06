@@ -37,6 +37,7 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -89,6 +90,7 @@ public class RoomView extends VBox {
         this.roomService = Objects.requireNonNull(roomService, "RoomService is required.");
         this.canManageRooms = AuthorizationService.hasPermission(Permission.MANAGE_ROOMS);
 
+        getStyleClass().add("nb-screen");
         setSpacing(14);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
@@ -110,54 +112,63 @@ public class RoomView extends VBox {
 
     private VBox buildUnauthorizedCard() {
         Label tag = new Label("ACCESS RESTRICTED");
-        tag.getStyleClass().add("placeholder-tag");
+        tag.getStyleClass().addAll("placeholder-tag", "nb-count-badge");
 
         Label title = new Label("Authentication Required");
-        title.getStyleClass().add("placeholder-title");
+        title.getStyleClass().addAll("placeholder-title", "nb-view-title");
 
         Label message = new Label("Please sign in to view hotel rooms.");
-        message.getStyleClass().add("placeholder-subtitle");
+        message.getStyleClass().addAll("placeholder-subtitle", "nb-view-subtitle");
 
         VBox card = new VBox(12, tag, title, message);
-        card.getStyleClass().add("content-card");
+        card.getStyleClass().addAll("content-card", "nb-card");
         card.setMaxWidth(640);
         return card;
     }
 
     private HBox buildHeader() {
         Label title = new Label("Room Management");
-        title.getStyleClass().add("section-title");
+        title.getStyleClass().addAll("section-title", "nb-view-title");
 
         Label subtitle = new Label(canManageRooms
                 ? "Manage room inventory, pricing, status, and date availability."
                 : "Browse room inventory, status, pricing, and date availability (view-only).");
-        subtitle.getStyleClass().add("app-subtitle");
+        subtitle.getStyleClass().addAll("app-subtitle", "nb-view-subtitle");
+        subtitle.setWrapText(true);
 
         VBox titleBox = new VBox(4, title, subtitle);
+        titleBox.setMinWidth(180);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        totalBadge.getStyleClass().add("count-badge");
-        availableBadge.getStyleClass().add("stat-badge-available");
-        occupiedBadge.getStyleClass().add("stat-badge-occupied");
-        maintenanceBadge.getStyleClass().add("stat-badge-maintenance");
+        totalBadge.getStyleClass().addAll("count-badge", "nb-count-badge", "nb-stat-total");
+        availableBadge.getStyleClass().addAll(
+                "stat-badge-available", "nb-stat-available");
+        occupiedBadge.getStyleClass().addAll(
+                "stat-badge-occupied", "nb-stat-occupied");
+        maintenanceBadge.getStyleClass().addAll(
+                "stat-badge-maintenance", "nb-stat-maintenance");
 
-        HBox statsBox = new HBox(8, totalBadge, availableBadge, occupiedBadge, maintenanceBadge);
+        FlowPane statsBox = new FlowPane(8, 8,
+                totalBadge, availableBadge, occupiedBadge, maintenanceBadge);
         statsBox.setAlignment(Pos.CENTER_RIGHT);
+        statsBox.setPrefWrapLength(400);
+        statsBox.setMaxWidth(410);
 
         HBox header = new HBox(12, titleBox, spacer, statsBox);
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
     }
 
-    private HBox buildFilterToolbar() {
+    private VBox buildFilterToolbar() {
         roomNumberSearchField.setPromptText("Room #");
-        roomNumberSearchField.setPrefWidth(100);
+        roomNumberSearchField.setPrefWidth(90);
+        roomNumberSearchField.getStyleClass().add("nb-field");
         roomNumberSearchField.setOnAction(event -> applyFiltersAndRefresh());
 
         Button searchButton = new Button("Search");
-        searchButton.getStyleClass().add("secondary-button");
+        searchButton.getStyleClass().addAll("secondary-button", "nb-btn");
         searchButton.setOnAction(event -> applyFiltersAndRefresh());
 
         typeFilterCombo.getItems().setAll(
@@ -166,6 +177,8 @@ public class RoomView extends VBox {
                 RoomType.DOUBLE.name(),
                 RoomType.SUITE.name());
         typeFilterCombo.setValue(ALL_TYPES);
+        typeFilterCombo.setPrefWidth(112);
+        typeFilterCombo.getStyleClass().add("nb-combo");
         typeFilterCombo.setOnAction(event -> applyFiltersAndRefresh());
 
         statusFilterCombo.getItems().setAll(
@@ -174,30 +187,31 @@ public class RoomView extends VBox {
                 RoomStatus.OCCUPIED.name(),
                 RoomStatus.MAINTENANCE.name());
         statusFilterCombo.setValue(ALL_STATUSES);
+        statusFilterCombo.setPrefWidth(122);
+        statusFilterCombo.getStyleClass().add("nb-combo");
         statusFilterCombo.setOnAction(event -> applyFiltersAndRefresh());
 
-        sortPriceToggle.getStyleClass().add("secondary-button");
+        sortPriceToggle.getStyleClass().addAll("secondary-button", "nb-btn");
         sortPriceToggle.setOnAction(event -> applyFiltersAndRefresh());
 
         Button refreshButton = new Button("Refresh");
-        refreshButton.getStyleClass().add("secondary-button");
+        refreshButton.getStyleClass().addAll("secondary-button", "nb-btn");
         refreshButton.setOnAction(event -> resetAndRefresh());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox toolbar = new HBox(8,
+        FlowPane filterRow = new FlowPane(8, 8,
                 roomNumberSearchField, searchButton,
                 typeFilterCombo, statusFilterCombo,
-                sortPriceToggle, refreshButton, spacer);
-        toolbar.getStyleClass().add("toolbar-bar");
-        toolbar.setAlignment(Pos.CENTER_LEFT);
+                sortPriceToggle, refreshButton);
+        filterRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox toolbar = new VBox(8, filterRow);
+        toolbar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
 
         if (canManageRooms) {
-            addButton.getStyleClass().add("primary-button");
+            addButton.getStyleClass().addAll("primary-button", "nb-btn", "nb-btn-primary");
             addButton.setOnAction(event -> openRoomDialog(null));
 
-            editButton.getStyleClass().add("secondary-button");
+            editButton.getStyleClass().addAll("secondary-button", "nb-btn");
             editButton.setOnAction(event -> {
                 Room selected = requireSelectedRoom();
                 if (selected != null) {
@@ -205,31 +219,37 @@ public class RoomView extends VBox {
                 }
             });
 
-            deleteButton.getStyleClass().add("danger-button");
+            deleteButton.getStyleClass().addAll("danger-button", "nb-btn", "nb-btn-danger");
             deleteButton.setOnAction(event -> handleDelete());
 
-            toolbar.getChildren().addAll(addButton, editButton, deleteButton);
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            HBox actionRow = new HBox(8, spacer, addButton, editButton, deleteButton);
+            actionRow.setAlignment(Pos.CENTER_RIGHT);
+            toolbar.getChildren().add(actionRow);
         }
 
         return toolbar;
     }
 
-    private HBox buildAvailabilityBar() {
+    private FlowPane buildAvailabilityBar() {
         Label label = new Label("Availability Search:");
-        label.getStyleClass().add("form-label");
+        label.getStyleClass().addAll("form-label", "nb-label");
 
         checkInPicker.setPromptText("Check-in");
-        checkInPicker.setPrefWidth(145);
+        checkInPicker.setPrefWidth(135);
+        checkInPicker.getStyleClass().add("nb-date");
 
         checkOutPicker.setPromptText("Check-out");
-        checkOutPicker.setPrefWidth(145);
+        checkOutPicker.setPrefWidth(135);
+        checkOutPicker.getStyleClass().add("nb-date");
 
         Button checkButton = new Button("Find Available");
-        checkButton.getStyleClass().add("secondary-button");
+        checkButton.getStyleClass().addAll("secondary-button", "nb-btn");
         checkButton.setOnAction(event -> handleAvailabilitySearch());
 
         Button clearDatesButton = new Button("Clear Dates");
-        clearDatesButton.getStyleClass().add("secondary-button");
+        clearDatesButton.getStyleClass().addAll("secondary-button", "nb-btn");
         clearDatesButton.setOnAction(event -> {
             checkInPicker.setValue(null);
             checkOutPicker.setValue(null);
@@ -237,8 +257,9 @@ public class RoomView extends VBox {
             applyFiltersAndRefresh();
         });
 
-        HBox bar = new HBox(10, label, checkInPicker, checkOutPicker, checkButton, clearDatesButton);
-        bar.getStyleClass().add("toolbar-bar");
+        FlowPane bar = new FlowPane(10, 8,
+                label, checkInPicker, checkOutPicker, checkButton, clearDatesButton);
+        bar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }
@@ -247,6 +268,7 @@ public class RoomView extends VBox {
         configureTableColumns();
 
         roomTable.setItems(rooms);
+        roomTable.getStyleClass().add("nb-table");
         roomTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         roomTable.setPlaceholder(new Label("No rooms match the current filters."));
         roomTable.setRowFactory(table -> {
@@ -260,7 +282,7 @@ public class RoomView extends VBox {
         });
 
         VBox card = new VBox(roomTable);
-        card.getStyleClass().add("table-card");
+        card.getStyleClass().addAll("table-card", "nb-table-card");
         VBox.setVgrow(roomTable, Priority.ALWAYS);
         return card;
     }
@@ -294,11 +316,17 @@ public class RoomView extends VBox {
                     return;
                 }
                 Label pill = new Label(status.name());
-                pill.getStyleClass().add(switch (status) {
-                    case AVAILABLE -> "status-badge-available";
-                    case OCCUPIED -> "status-badge-occupied";
-                    case MAINTENANCE -> "status-badge-maintenance";
-                });
+                pill.getStyleClass().addAll(
+                        switch (status) {
+                            case AVAILABLE -> "status-badge-available";
+                            case OCCUPIED -> "status-badge-occupied";
+                            case MAINTENANCE -> "status-badge-maintenance";
+                        },
+                        switch (status) {
+                            case AVAILABLE -> "nb-stat-available";
+                            case OCCUPIED -> "nb-stat-occupied";
+                            case MAINTENANCE -> "nb-stat-maintenance";
+                        });
                 setGraphic(pill);
                 setText(null);
             }
@@ -329,7 +357,7 @@ public class RoomView extends VBox {
         LocalDate checkIn = checkInPicker.getValue();
         LocalDate checkOut = checkOutPicker.getValue();
         if (checkIn == null || checkOut == null) {
-            AlertHelper.showWarning(
+            AlertHelper.showWarningNeo(
                     "Missing Dates",
                     "Please select both check-in and check-out dates.");
             return;
@@ -339,7 +367,7 @@ public class RoomView extends VBox {
             availabilityFilterActive = true;
             applyFiltersAndRefresh();
         } catch (InvalidInputException exception) {
-            AlertHelper.showWarning("Invalid Date Range", exception.getMessage());
+            AlertHelper.showWarningNeo("Invalid Date Range", exception.getMessage());
         }
     }
 
@@ -398,7 +426,7 @@ public class RoomView extends VBox {
                     targetNumber = Integer.parseInt(numberQuery.trim());
                     Validator.requirePositive(targetNumber, "Room number");
                 } catch (NumberFormatException | InvalidInputException exception) {
-                    AlertHelper.showWarning(
+                    AlertHelper.showWarningNeo(
                             "Invalid Room Number",
                             "Please enter a positive whole room number.");
                     return;
@@ -413,7 +441,7 @@ public class RoomView extends VBox {
 
             rooms.setAll(baseList);
         } catch (InvalidInputException | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Room Query Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Room Query Failed", exception.getMessage());
         }
     }
 
@@ -437,7 +465,7 @@ public class RoomView extends VBox {
 
     private void openRoomDialog(Room existingRoom) {
         if (!canManageRooms || !AuthorizationService.hasPermission(Permission.MANAGE_ROOMS)) {
-            AlertHelper.showError("Unauthorized", "Only administrators can manage rooms.");
+            AlertHelper.showErrorNeo("Unauthorized", "Only administrators can manage rooms.");
             return;
         }
 
@@ -497,6 +525,7 @@ public class RoomView extends VBox {
         grid.add(statusCombo, 1, 4);
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
 
         Button saveButton = (Button) dialog.getDialogPane().lookupButton(saveButtonType);
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
@@ -516,18 +545,18 @@ public class RoomView extends VBox {
                 if (isEdit) {
                     roomService.updateRoom(model);
                     applyFiltersAndRefresh();
-                    AlertHelper.showInfo("Room Updated",
+                    AlertHelper.showInfoNeo("Room Updated",
                             "Room #" + model.getRoomNumber() + " was updated.");
                 } else {
                     roomService.addRoom(model);
                     applyFiltersAndRefresh();
-                    AlertHelper.showInfo("Room Added",
+                    AlertHelper.showInfoNeo("Room Added",
                             "Room #" + model.getRoomNumber() + " was added.");
                 }
             } catch (InvalidInputException | DuplicateRecordException
                      | RecordNotFoundException | UnauthorizedException
                      | StorageException exception) {
-                AlertHelper.showError(
+                AlertHelper.showErrorNeo(
                         isEdit ? "Update Failed" : "Add Room Failed",
                         exception.getMessage());
                 event.consume();
@@ -539,7 +568,7 @@ public class RoomView extends VBox {
 
     private void handleDelete() {
         if (!canManageRooms || !AuthorizationService.hasPermission(Permission.MANAGE_ROOMS)) {
-            AlertHelper.showError("Unauthorized", "Only administrators can delete rooms.");
+            AlertHelper.showErrorNeo("Unauthorized", "Only administrators can delete rooms.");
             return;
         }
         Room selected = requireSelectedRoom();
@@ -547,7 +576,7 @@ public class RoomView extends VBox {
             return;
         }
 
-        boolean confirmed = AlertHelper.confirm(
+        boolean confirmed = AlertHelper.confirmNeo(
                 "Delete Room",
                 "Delete room #" + selected.getRoomNumber() + " (" + selected.getType() + ")?");
         if (!confirmed) {
@@ -557,18 +586,18 @@ public class RoomView extends VBox {
         try {
             roomService.deleteRoom(selected.getRoomNumber());
             applyFiltersAndRefresh();
-            AlertHelper.showInfo("Room Deleted",
+            AlertHelper.showInfoNeo("Room Deleted",
                     "Room #" + selected.getRoomNumber() + " was deleted.");
         } catch (InvalidOperationException | RecordNotFoundException
                  | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Delete Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Delete Failed", exception.getMessage());
         }
     }
 
     private Room requireSelectedRoom() {
         Room selected = roomTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            AlertHelper.showWarning("No Room Selected", "Please select a room from the table.");
+            AlertHelper.showWarningNeo("No Room Selected", "Please select a room from the table.");
         }
         return selected;
     }

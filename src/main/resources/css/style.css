@@ -1090,6 +1090,24 @@
     -fx-text-fill: #6B6B6B;
 }
 
+/* Dense data grid, used by ReservationView where many columns must fit. */
+.nb-table.nb-table-compact .column-header .label {
+    -fx-font-size: 10px;
+}
+
+.nb-table.nb-table-compact .table-cell {
+    -fx-font-size: 11px;
+    -fx-padding: 0 6px;
+}
+
+.nb-table.nb-table-compact .nb-stat-total,
+.nb-table.nb-table-compact .nb-stat-confirmed,
+.nb-table.nb-table-compact .nb-stat-checked-in,
+.nb-table.nb-table-compact .nb-stat-cancelled {
+    -fx-font-size: 10px;
+    -fx-padding: 3px 6px;
+}
+
 .nb-badge-admin {
     -fx-background-color: #171717;
     -fx-background-radius: 0;
@@ -1192,4 +1210,223 @@
 .neo-dialog .combo-box .list-cell {
     -fx-background-color: transparent;
     -fx-text-fill: #171717;
+}
+
+/* ==========================================================================
+   Neo-Brutalist batch 2 (Customers, Rooms, Reservations).
+
+   Same palette, typography, and isolation rules as the pilot. Only nb-*
+   classes are added; no existing selector is changed.
+   ========================================================================== */
+
+.nb-screen {
+    -fx-background-color: transparent;
+}
+
+/* Smaller page title for narrow windows (900x600). */
+.nb-view-title.nb-title-compact {
+    -fx-font-size: 24px;
+}
+
+/* Header statistics */
+.nb-stat-total,
+.nb-stat-available,
+.nb-stat-occupied,
+.nb-stat-maintenance,
+.nb-stat-confirmed,
+.nb-stat-checked-in,
+.nb-stat-cancelled {
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #171717;
+    -fx-padding: 5px 10px;
+    -fx-effect: dropshadow(gaussian, #171717, 0, 0, 2, 2);
+}
+
+.nb-stat-total {
+    -fx-background-color: #171717;
+    -fx-text-fill: #F3EFE5;
+}
+
+.nb-stat-available,
+.nb-stat-confirmed {
+    -fx-background-color: #D9FF43;
+}
+
+.nb-stat-occupied,
+.nb-stat-cancelled {
+    -fx-background-color: #FF633E;
+}
+
+.nb-stat-maintenance {
+    -fx-background-color: #171717;
+    -fx-text-fill: #F3EFE5;
+}
+
+.nb-stat-checked-in {
+    -fx-background-color: #FFFFFF;
+}
+
+/* Filter controls */
+.nb-combo {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-padding: 3px 6px;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+
+.nb-combo .list-cell {
+    -fx-background-color: transparent;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 12px;
+    -fx-text-fill: #171717;
+    -fx-padding: 3px 4px;
+}
+
+.nb-combo .arrow-button {
+    -fx-background-color: #F3EFE5;
+    -fx-border-color: #171717;
+    -fx-border-width: 0 0 0 2px;
+    -fx-padding: 0 6px;
+}
+
+.nb-combo .arrow {
+    -fx-background-color: #171717;
+}
+
+.nb-combo:focused {
+    -fx-border-color: #FF633E;
+    -fx-border-width: 3px;
+}
+
+.nb-date {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 12px;
+}
+
+.nb-date .text-field {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-radius: 0;
+    -fx-padding: 6px 8px;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 12px;
+    -fx-text-fill: #171717;
+}
+
+.nb-date .arrow-button {
+    -fx-background-color: #F3EFE5;
+    -fx-border-color: #171717;
+    -fx-border-width: 0 0 0 2px;
+    -fx-padding: 0 8px;
+}
+
+.nb-date .arrow-button:hover {
+    -fx-background-color: #D9FF43;
+}
+
+.nb-date .arrow {
+    -fx-background-color: #171717;
+}
+
+.nb-date:focused {
+    -fx-border-color: #FF633E;
+    -fx-border-width: 3px;
+}
+
+/* Selected toggle, e.g. price sorting */
+.nb-btn:selected,
+.nb-btn:selected:hover {
+    -fx-background-color: #D9FF43;
+    -fx-text-fill: #171717;
+}
+
+/* Compact actions inside reservation table rows */
+.nb-table-action,
+.nb-table-action-danger {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-text-fill: #171717;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 3px 7px;
+    -fx-cursor: hand;
+}
+
+.nb-table-action:hover {
+    -fx-background-color: #D9FF43;
+}
+
+.nb-table-action-danger {
+    -fx-background-color: #FF633E;
+}
+
+.nb-table-action-danger:hover {
+    -fx-background-color: #171717;
+    -fx-text-fill: #FFFFFF;
+}
+
+.nb-table-action:disabled,
+.nb-table-action-danger:disabled {
+    -fx-opacity: 0.4;
+    -fx-cursor: default;
+}
+
+/* Dialogs: labels, date pickers, and content spacing */
+.neo-dialog .label {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 12px;
+    -fx-text-fill: #171717;
+}
+
+.neo-dialog .date-picker {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0;
+    -fx-border-color: #171717;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 12px;
+}
+
+.neo-dialog .date-picker .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 6px 8px;
+    -fx-text-fill: #171717;
+}
+
+.neo-dialog .date-picker .arrow-button {
+    -fx-background-color: #F3EFE5;
+    -fx-border-color: #171717;
+    -fx-border-width: 0 0 0 2px;
+}
+
+.neo-dialog .date-picker .arrow {
+    -fx-background-color: #171717;
+}
+
+.neo-dialog .date-picker:focused {
+    -fx-border-color: #FF633E;
+    -fx-border-width: 3px;
 }

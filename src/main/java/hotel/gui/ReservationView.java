@@ -39,6 +39,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -98,6 +99,7 @@ public class ReservationView extends VBox {
         this.roomService = Objects.requireNonNull(
                 roomService, "RoomService is required.");
 
+        getStyleClass().add("nb-screen");
         setSpacing(14);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
@@ -119,51 +121,71 @@ public class ReservationView extends VBox {
 
     private VBox buildUnauthorizedCard() {
         Label tag = new Label("ACCESS RESTRICTED");
-        tag.getStyleClass().add("placeholder-tag");
+        tag.getStyleClass().addAll("placeholder-tag", "nb-count-badge");
 
         Label title = new Label("Unauthorized Access");
-        title.getStyleClass().add("placeholder-title");
+        title.getStyleClass().addAll("placeholder-title", "nb-view-title");
 
         Label message = new Label(
                 "You do not have permission to manage reservations (MANAGE_RESERVATIONS required).");
-        message.getStyleClass().add("placeholder-subtitle");
+        message.getStyleClass().addAll("placeholder-subtitle", "nb-view-subtitle");
 
         VBox card = new VBox(12, tag, title, message);
-        card.getStyleClass().add("content-card");
+        card.getStyleClass().addAll("content-card", "nb-card");
         card.setMaxWidth(640);
         return card;
     }
 
     private HBox buildHeader() {
         Label title = new Label("Reservation Management");
-        title.getStyleClass().add("section-title");
+        title.getStyleClass().addAll("section-title", "nb-view-title");
 
         Label subtitle = new Label(
-                "Create bookings, inspect stay details, update dates or rooms, and cancel confirmed reservations.");
-        subtitle.getStyleClass().add("app-subtitle");
+                "Create, inspect, update, and cancel hotel reservations.");
+        subtitle.getStyleClass().addAll("app-subtitle", "nb-view-subtitle");
+        subtitle.setWrapText(true);
 
         VBox titleBox = new VBox(4, title, subtitle);
+        titleBox.setMinWidth(180);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        totalBadge.getStyleClass().add("count-badge");
-        confirmedBadge.getStyleClass().add("res-badge-confirmed");
-        checkedInBadge.getStyleClass().add("res-badge-checked-in");
-        cancelledBadge.getStyleClass().add("res-badge-cancelled");
+        totalBadge.getStyleClass().addAll("count-badge", "nb-count-badge", "nb-stat-total");
+        confirmedBadge.getStyleClass().addAll(
+                "res-badge-confirmed", "nb-stat-confirmed");
+        checkedInBadge.getStyleClass().addAll(
+                "res-badge-checked-in", "nb-stat-checked-in");
+        cancelledBadge.getStyleClass().addAll(
+                "res-badge-cancelled", "nb-stat-cancelled");
 
-        HBox statsBox = new HBox(8, totalBadge, confirmedBadge, checkedInBadge, cancelledBadge);
+        FlowPane statsBox = new FlowPane(8, 8,
+                totalBadge, confirmedBadge, checkedInBadge, cancelledBadge);
         statsBox.setAlignment(Pos.CENTER_RIGHT);
+        statsBox.setPrefWrapLength(440);
+        statsBox.setMaxWidth(450);
+
+        // Narrower windows give the statistics less room and use a smaller
+        // title so "Reservation Management" is not truncated at 900x600.
+        widthProperty().addListener((obs, oldWidth, newWidth) -> {
+            boolean compact = newWidth.doubleValue() < 780;
+            title.getStyleClass().remove("nb-title-compact");
+            if (compact) {
+                title.getStyleClass().add("nb-title-compact");
+            }
+            statsBox.setPrefWrapLength(compact ? 290 : 440);
+            statsBox.setMaxWidth(compact ? 300 : 450);
+        });
 
         HBox header = new HBox(12, titleBox, spacer, statsBox);
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
     }
 
-    private HBox buildToolbar() {
+    private FlowPane buildToolbar() {
         searchField.setPromptText("Search ID, customer name/ID, or room #...");
         searchField.setPrefWidth(270);
-        HBox.setHgrow(searchField, Priority.SOMETIMES);
+        searchField.getStyleClass().add("nb-field");
 
         statusFilterCombo.getItems().setAll(
                 ALL_STATUSES,
@@ -172,44 +194,47 @@ public class ReservationView extends VBox {
                 ReservationStatus.CHECKED_OUT.name(),
                 ReservationStatus.CANCELLED.name());
         statusFilterCombo.setValue(ALL_STATUSES);
+        statusFilterCombo.setPrefWidth(132);
+        statusFilterCombo.getStyleClass().add("nb-combo");
 
         Button refreshButton = new Button("Refresh");
-        refreshButton.getStyleClass().add("secondary-button");
+        refreshButton.getStyleClass().addAll("secondary-button", "nb-btn");
         refreshButton.setOnAction(event -> loadReservations());
 
         Button newButton = new Button("New Reservation");
-        newButton.getStyleClass().add("primary-button");
+        newButton.getStyleClass().addAll("primary-button", "nb-btn", "nb-btn-primary");
         newButton.setOnAction(event -> openReservationDialog(null));
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox toolbar = new HBox(10,
-                searchField, statusFilterCombo, refreshButton, spacer, newButton);
-        toolbar.getStyleClass().add("toolbar-bar");
+        FlowPane toolbar = new FlowPane(10, 8,
+                searchField, statusFilterCombo, refreshButton, newButton);
+        toolbar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         toolbar.setAlignment(Pos.CENTER_LEFT);
         return toolbar;
     }
 
-    private HBox buildDateFilterBar() {
+    private FlowPane buildDateFilterBar() {
         Label checkInLabel = new Label("Check-in:");
-        checkInLabel.getStyleClass().add("form-label");
+        checkInLabel.getStyleClass().addAll("form-label", "nb-label");
 
         checkInFromPicker.setPromptText("From");
-        checkInFromPicker.setPrefWidth(130);
+        checkInFromPicker.setPrefWidth(125);
+        checkInFromPicker.getStyleClass().add("nb-date");
         checkInToPicker.setPromptText("To");
-        checkInToPicker.setPrefWidth(130);
+        checkInToPicker.setPrefWidth(125);
+        checkInToPicker.getStyleClass().add("nb-date");
 
         Label checkOutLabel = new Label("Check-out:");
-        checkOutLabel.getStyleClass().add("form-label");
+        checkOutLabel.getStyleClass().addAll("form-label", "nb-label");
 
         checkOutFromPicker.setPromptText("From");
-        checkOutFromPicker.setPrefWidth(130);
+        checkOutFromPicker.setPrefWidth(125);
+        checkOutFromPicker.getStyleClass().add("nb-date");
         checkOutToPicker.setPromptText("To");
-        checkOutToPicker.setPrefWidth(130);
+        checkOutToPicker.setPrefWidth(125);
+        checkOutToPicker.getStyleClass().add("nb-date");
 
         Button clearFiltersButton = new Button("Clear Filters");
-        clearFiltersButton.getStyleClass().add("secondary-button");
+        clearFiltersButton.getStyleClass().addAll("secondary-button", "nb-btn");
         clearFiltersButton.setOnAction(event -> {
             searchField.clear();
             statusFilterCombo.setValue(ALL_STATUSES);
@@ -219,14 +244,11 @@ public class ReservationView extends VBox {
             checkOutToPicker.setValue(null);
         });
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox bar = new HBox(8,
+        FlowPane bar = new FlowPane(8, 8,
                 checkInLabel, checkInFromPicker, checkInToPicker,
                 checkOutLabel, checkOutFromPicker, checkOutToPicker,
-                spacer, clearFiltersButton);
-        bar.getStyleClass().add("toolbar-bar");
+                clearFiltersButton);
+        bar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }
@@ -237,6 +259,7 @@ public class ReservationView extends VBox {
         SortedList<Reservation> sortedReservations = new SortedList<>(filteredReservations);
         sortedReservations.comparatorProperty().bind(reservationTable.comparatorProperty());
         reservationTable.setItems(sortedReservations);
+        reservationTable.getStyleClass().addAll("nb-table", "nb-table-compact");
         reservationTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         reservationTable.setPlaceholder(new Label("No reservations match the current filters."));
         reservationTable.setRowFactory(table -> {
@@ -250,48 +273,61 @@ public class ReservationView extends VBox {
         });
 
         VBox card = new VBox(reservationTable);
-        card.getStyleClass().add("table-card");
+        card.getStyleClass().addAll("table-card", "nb-table-card");
         VBox.setVgrow(reservationTable, Priority.ALWAYS);
         return card;
     }
 
     private void configureTableColumns() {
-        TableColumn<Reservation, Integer> idCol = new TableColumn<>("Reservation ID");
+        TableColumn<Reservation, Integer> idCol = new TableColumn<>("ID");
         idCol.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getId()));
-        idCol.setMinWidth(95);
-        idCol.setMaxWidth(115);
+        idCol.setMinWidth(50);
+        idCol.setMaxWidth(70);
+        idCol.setPrefWidth(58);
 
-        TableColumn<Reservation, String> customerCol = new TableColumn<>("Customer Name");
+        TableColumn<Reservation, String> customerCol = new TableColumn<>("Customer");
         customerCol.setCellValueFactory(
                 cell -> new ReadOnlyStringWrapper(cell.getValue().getCustomer().getName()));
+        customerCol.setMinWidth(82);
+        customerCol.setPrefWidth(135);
 
-        TableColumn<Reservation, Integer> roomCol = new TableColumn<>("Room #");
+        TableColumn<Reservation, Integer> roomCol = new TableColumn<>("Room");
         roomCol.setCellValueFactory(
                 cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getRoomNumber()));
-        roomCol.setMinWidth(70);
-        roomCol.setMaxWidth(85);
+        roomCol.setMinWidth(58);
+        roomCol.setMaxWidth(75);
+        roomCol.setPrefWidth(60);
 
-        TableColumn<Reservation, String> roomTypeCol = new TableColumn<>("Room Type");
+        TableColumn<Reservation, String> roomTypeCol = new TableColumn<>("Type");
         roomTypeCol.setCellValueFactory(
                 cell -> new ReadOnlyStringWrapper(cell.getValue().getRoom().getType().name()));
+        roomTypeCol.setMinWidth(68);
+        roomTypeCol.setPrefWidth(75);
 
         TableColumn<Reservation, LocalDate> checkInCol = new TableColumn<>("Check-in");
         checkInCol.setCellValueFactory(
                 cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getCheckIn()));
+        checkInCol.setMinWidth(86);
+        checkInCol.setPrefWidth(95);
 
         TableColumn<Reservation, LocalDate> checkOutCol = new TableColumn<>("Check-out");
         checkOutCol.setCellValueFactory(
                 cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getCheckOut()));
+        checkOutCol.setMinWidth(86);
+        checkOutCol.setPrefWidth(95);
 
         TableColumn<Reservation, Integer> nightsCol = new TableColumn<>("Nights");
         nightsCol.setCellValueFactory(
                 cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getNights()));
-        nightsCol.setMinWidth(60);
-        nightsCol.setMaxWidth(75);
+        nightsCol.setMinWidth(48);
+        nightsCol.setMaxWidth(65);
+        nightsCol.setPrefWidth(55);
 
-        TableColumn<Reservation, Double> chargeCol = new TableColumn<>("Room Charge");
+        TableColumn<Reservation, Double> chargeCol = new TableColumn<>("Charge");
         chargeCol.setCellValueFactory(
                 cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getTotalPrice()));
+        chargeCol.setMinWidth(66);
+        chargeCol.setPrefWidth(80);
         chargeCol.setCellFactory(column -> new TableCell<>() {
             @Override
             protected void updateItem(Double price, boolean empty) {
@@ -303,7 +339,8 @@ public class ReservationView extends VBox {
         TableColumn<Reservation, ReservationStatus> statusCol = new TableColumn<>("Status");
         statusCol.setCellValueFactory(
                 cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getStatus()));
-        statusCol.setMinWidth(115);
+        statusCol.setMinWidth(106);
+        statusCol.setPrefWidth(110);
         statusCol.setCellFactory(column -> new TableCell<>() {
             @Override
             protected void updateItem(ReservationStatus status, boolean empty) {
@@ -314,7 +351,8 @@ public class ReservationView extends VBox {
                     return;
                 }
                 Label pill = new Label(status.name());
-                pill.getStyleClass().add(statusBadgeStyle(status));
+                pill.getStyleClass().addAll(
+                        statusBadgeStyle(status), statusNeoBadgeStyle(status));
                 setGraphic(pill);
                 setText(null);
             }
@@ -322,17 +360,22 @@ public class ReservationView extends VBox {
 
         TableColumn<Reservation, Void> actionsCol = new TableColumn<>("Actions");
         actionsCol.setSortable(false);
-        actionsCol.setMinWidth(205);
+        actionsCol.setMinWidth(168);
+        actionsCol.setPrefWidth(180);
         actionsCol.setCellFactory(column -> new TableCell<>() {
             private final Button detailsBtn = new Button("Details");
             private final Button editBtn = new Button("Edit");
             private final Button cancelBtn = new Button("Cancel");
-            private final HBox box = new HBox(6, detailsBtn, editBtn, cancelBtn);
+            private final HBox box = new HBox(4, detailsBtn, editBtn, cancelBtn);
 
             {
-                detailsBtn.getStyleClass().add("table-action-button");
-                editBtn.getStyleClass().add("table-action-button");
-                cancelBtn.getStyleClass().add("table-action-danger");
+                setPadding(new Insets(0, 4, 0, 4));
+                detailsBtn.getStyleClass().addAll(
+                        "table-action-button", "nb-table-action");
+                editBtn.getStyleClass().addAll(
+                        "table-action-button", "nb-table-action");
+                cancelBtn.getStyleClass().addAll(
+                        "table-action-danger", "nb-table-action-danger");
                 box.setAlignment(Pos.CENTER_LEFT);
 
                 detailsBtn.setOnAction(event -> {
@@ -428,7 +471,7 @@ public class ReservationView extends VBox {
 
     private void loadReservations() {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_RESERVATIONS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to view reservations.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to view reservations.");
             return;
         }
         try {
@@ -436,7 +479,7 @@ public class ReservationView extends VBox {
             masterReservations.setAll(all);
             updateStatistics(all);
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Failed", exception.getMessage());
         }
     }
 
@@ -459,14 +502,14 @@ public class ReservationView extends VBox {
 
     private void openReservationDialog(Reservation existing) {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_RESERVATIONS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to manage reservations.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to manage reservations.");
             return;
         }
 
         boolean isEdit = existing != null;
         if (isEdit && (existing.getStatus() == ReservationStatus.CANCELLED
                 || existing.getStatus() == ReservationStatus.CHECKED_OUT)) {
-            AlertHelper.showWarning(
+            AlertHelper.showWarningNeo(
                     "Update Not Allowed",
                     "Reservations with status " + existing.getStatus() + " cannot be updated.");
             return;
@@ -478,7 +521,7 @@ public class ReservationView extends VBox {
             customers = customerService.getAllCustomers();
             allRooms = roomService.getAllRooms();
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Failed", exception.getMessage());
             return;
         }
 
@@ -669,6 +712,7 @@ public class ReservationView extends VBox {
         grid.add(chargeLabel, 1, row);
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
 
         Button saveButton = (Button) dialog.getDialogPane().lookupButton(saveButtonType);
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
@@ -695,20 +739,20 @@ public class ReservationView extends VBox {
                             existing.getTotalPrice());
                     reservationService.updateReservation(updated);
                     loadReservations();
-                    AlertHelper.showInfo("Reservation Updated",
+                    AlertHelper.showInfoNeo("Reservation Updated",
                             "Reservation #" + updated.getId() + " was updated.");
                 } else {
                     Reservation created = new Reservation(customer, room, checkIn, checkOut);
                     reservationService.addReservation(created);
                     loadReservations();
-                    AlertHelper.showInfo("Reservation Created",
+                    AlertHelper.showInfoNeo("Reservation Created",
                             "Reservation #" + created.getId()
                                     + " was confirmed for " + customer.getName() + ".");
                 }
             } catch (InvalidInputException | RoomNotAvailableException
                      | InvalidOperationException | RecordNotFoundException
                      | UnauthorizedException | StorageException exception) {
-                AlertHelper.showError(
+                AlertHelper.showErrorNeo(
                         isEdit ? "Update Failed" : "Reservation Failed",
                         exception.getMessage());
                 event.consume();
@@ -720,11 +764,11 @@ public class ReservationView extends VBox {
 
     private void handleCancel(Reservation reservation) {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_RESERVATIONS)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to cancel reservations.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to cancel reservations.");
             return;
         }
         if (reservation.getStatus() != ReservationStatus.CONFIRMED) {
-            AlertHelper.showWarning(
+            AlertHelper.showWarningNeo(
                     "Cannot Cancel",
                     "Only CONFIRMED reservations can be cancelled.");
             return;
@@ -738,18 +782,18 @@ public class ReservationView extends VBox {
                 DateUtil.formatDate(reservation.getCheckIn()),
                 DateUtil.formatDate(reservation.getCheckOut()));
 
-        if (!AlertHelper.confirm("Confirm Cancellation", message)) {
+        if (!AlertHelper.confirmNeo("Confirm Cancellation", message)) {
             return;
         }
 
         try {
             reservationService.cancelReservation(reservation.getId());
             loadReservations();
-            AlertHelper.showInfo("Reservation Cancelled",
+            AlertHelper.showInfoNeo("Reservation Cancelled",
                     "Reservation #" + reservation.getId() + " is now CANCELLED.");
         } catch (InvalidOperationException | RecordNotFoundException
                  | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Cancellation Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Cancellation Failed", exception.getMessage());
         }
     }
 
@@ -787,6 +831,7 @@ public class ReservationView extends VBox {
                 String.format("$%.2f (excluding extra services)", reservation.getTotalPrice()));
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
         dialog.showAndWait();
     }
 
@@ -804,6 +849,15 @@ public class ReservationView extends VBox {
             case CHECKED_IN -> "res-badge-checked-in";
             case CHECKED_OUT -> "res-badge-checked-out";
             case CANCELLED -> "res-badge-cancelled";
+        };
+    }
+
+    private static String statusNeoBadgeStyle(ReservationStatus status) {
+        return switch (status) {
+            case CONFIRMED -> "nb-stat-confirmed";
+            case CHECKED_IN -> "nb-stat-checked-in";
+            case CHECKED_OUT -> "nb-stat-total";
+            case CANCELLED -> "nb-stat-cancelled";
         };
     }
 }
