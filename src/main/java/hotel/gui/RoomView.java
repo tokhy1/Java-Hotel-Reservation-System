@@ -107,6 +107,7 @@ public class RoomView extends VBox {
         VBox.setVgrow(roomTable.getParent(), Priority.ALWAYS);
 
         configureSelectionBindings();
+        configureAvailabilityDateListeners();
         applyFiltersAndRefresh();
     }
 
@@ -251,9 +252,9 @@ public class RoomView extends VBox {
         Button clearDatesButton = new Button("Clear Dates");
         clearDatesButton.getStyleClass().addAll("secondary-button", "nb-btn");
         clearDatesButton.setOnAction(event -> {
+            availabilityFilterActive = false;
             checkInPicker.setValue(null);
             checkOutPicker.setValue(null);
-            availabilityFilterActive = false;
             applyFiltersAndRefresh();
         });
 
@@ -347,10 +348,25 @@ public class RoomView extends VBox {
         typeFilterCombo.setValue(ALL_TYPES);
         statusFilterCombo.setValue(ALL_STATUSES);
         sortPriceToggle.setSelected(false);
+        availabilityFilterActive = false;
         checkInPicker.setValue(null);
         checkOutPicker.setValue(null);
-        availabilityFilterActive = false;
         applyFiltersAndRefresh();
+    }
+
+    private void configureAvailabilityDateListeners() {
+        checkInPicker.valueProperty().addListener(
+                (obs, oldDate, newDate) -> clearAvailabilityFilterWhenIncomplete());
+        checkOutPicker.valueProperty().addListener(
+                (obs, oldDate, newDate) -> clearAvailabilityFilterWhenIncomplete());
+    }
+
+    private void clearAvailabilityFilterWhenIncomplete() {
+        if (availabilityFilterActive
+                && (checkInPicker.getValue() == null || checkOutPicker.getValue() == null)) {
+            availabilityFilterActive = false;
+            applyFiltersAndRefresh();
+        }
     }
 
     private void handleAvailabilitySearch() {
@@ -374,6 +390,10 @@ public class RoomView extends VBox {
     private void applyFiltersAndRefresh() {
         if (Session.getCurrentUser() == null) {
             return;
+        }
+        if (availabilityFilterActive
+                && (checkInPicker.getValue() == null || checkOutPicker.getValue() == null)) {
+            availabilityFilterActive = false;
         }
         try {
             updateStatistics();

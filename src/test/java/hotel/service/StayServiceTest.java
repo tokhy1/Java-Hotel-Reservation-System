@@ -104,6 +104,47 @@ class StayServiceTest {
     }
 
     @Test
+    void checkInRejectsRoomInMaintenance() {
+        roomRepository.getById(101).orElseThrow().setStatus(RoomStatus.MAINTENANCE);
+
+        assertThrows(InvalidOperationException.class, () -> stayService.checkIn(1));
+
+        assertEquals(ReservationStatus.CONFIRMED,
+                reservationRepository.getById(1).orElseThrow().getStatus());
+        assertEquals(RoomStatus.MAINTENANCE,
+                roomRepository.getById(101).orElseThrow().getStatus());
+        assertEquals(0, reservationRepository.updateCount);
+        assertEquals(0, roomRepository.updateCount);
+    }
+
+    @Test
+    void checkInRejectsOccupiedRoom() {
+        roomRepository.getById(101).orElseThrow().setStatus(RoomStatus.OCCUPIED);
+
+        assertThrows(InvalidOperationException.class, () -> stayService.checkIn(1));
+
+        assertEquals(ReservationStatus.CONFIRMED,
+                reservationRepository.getById(1).orElseThrow().getStatus());
+        assertEquals(RoomStatus.OCCUPIED,
+                roomRepository.getById(101).orElseThrow().getStatus());
+        assertEquals(0, reservationRepository.updateCount);
+        assertEquals(0, roomRepository.updateCount);
+    }
+
+    @Test
+    void checkOutPreservesMaintenanceStatus() {
+        reservation.setStatus(ReservationStatus.CHECKED_IN);
+        roomRepository.getById(101).orElseThrow().setStatus(RoomStatus.MAINTENANCE);
+
+        stayService.checkOut(1);
+
+        assertEquals(ReservationStatus.CHECKED_OUT,
+                reservationRepository.getById(1).orElseThrow().getStatus());
+        assertEquals(RoomStatus.MAINTENANCE,
+                roomRepository.getById(101).orElseThrow().getStatus());
+    }
+
+    @Test
     void checkInRejectsReservationsThatAreNotConfirmed() {
         for (ReservationStatus status : List.of(
                 ReservationStatus.CHECKED_IN,

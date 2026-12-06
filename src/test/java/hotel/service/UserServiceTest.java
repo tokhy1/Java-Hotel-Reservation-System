@@ -10,6 +10,8 @@ import hotel.exception.UnauthorizedException;
 import hotel.model.Admin;
 import hotel.model.Receptionist;
 import hotel.model.User;
+import hotel.model.enums.Permission;
+import hotel.model.enums.Role;
 import hotel.repository.Repository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -163,6 +166,82 @@ class UserServiceTest {
     }
 
     @Test
+    void cannotChangeOwnRole() {
+        Admin self = new Admin(0, "Self Admin", "01000000008",
+                "self@example.com", "self_admin");
+        service.addUser(self, "secret123");
+        Session.setCurrentUser(self);
+
+        Receptionist demoted = new Receptionist(self.getId(), self.getName(), self.getPhone(),
+                self.getEmail(), self.getUsername());
+
+        assertThrows(InvalidOperationException.class, () -> service.updateUser(demoted));
+        assertTrue(repository.getById(self.getId()).orElseThrow() instanceof Admin);
+        assertEquals(Role.ADMIN, Session.getCurrentUser().getRole());
+    }
+
+    @Test
+    void selfProfileUpdateRefreshesSession() {
+        Admin self = new Admin(0, "Self Admin", "01000000008",
+                "self@example.com", "self_admin");
+        service.addUser(self, "secret123");
+        Session.setCurrentUser(self);
+
+        Admin updated = new Admin(self.getId(), "Updated Admin", "01000000009",
+                "updated@example.com", "self_admin");
+        service.updateUser(updated);
+
+        assertEquals("Updated Admin",
+                repository.getById(self.getId()).orElseThrow().getName());
+        assertEquals("Updated Admin", Session.getCurrentUser().getName());
+        assertEquals("01000000009", Session.getCurrentUser().getPhone());
+    }
+
+    @Test
+    void cannotDemoteLastAdmin() {
+        Admin onlyAdmin = new Admin(0, "Only Admin", "01000000010",
+                "only@example.com", "only_admin");
+        service.addUser(onlyAdmin, "secret123");
+        Session.setCurrentUser(staffManagerWithoutAdminRole());
+
+        Receptionist demoted = new Receptionist(onlyAdmin.getId(), onlyAdmin.getName(),
+                onlyAdmin.getPhone(), onlyAdmin.getEmail(), onlyAdmin.getUsername());
+
+        assertThrows(InvalidOperationException.class, () -> service.updateUser(demoted));
+        assertTrue(repository.getById(onlyAdmin.getId()).orElseThrow() instanceof Admin);
+    }
+
+    @Test
+    void allowsDemotingAdminWhenAnotherAdminRemains() {
+        Admin first = new Admin(0, "First Admin", "01000000011",
+                "first@example.com", "first_admin");
+        Admin second = new Admin(0, "Second Admin", "01000000012",
+                "second@example.com", "second_admin");
+        service.addUser(first, "secret123");
+        service.addUser(second, "secret123");
+        Session.setCurrentUser(first);
+
+        Receptionist demoted = new Receptionist(second.getId(), second.getName(),
+                second.getPhone(), second.getEmail(), second.getUsername());
+        service.updateUser(demoted);
+
+        assertEquals(Role.RECEPTIONIST,
+                repository.getById(second.getId()).orElseThrow().getRole());
+    }
+
+    @Test
+    void cannotDeleteLastAdmin() {
+        Admin onlyAdmin = new Admin(0, "Only Admin", "01000000010",
+                "only@example.com", "only_admin");
+        service.addUser(onlyAdmin, "secret123");
+        Session.setCurrentUser(staffManagerWithoutAdminRole());
+
+        assertThrows(InvalidOperationException.class,
+                () -> service.deleteUser(onlyAdmin.getId()));
+        assertTrue(repository.getById(onlyAdmin.getId()).isPresent());
+    }
+
+    @Test
     void resetPasswordReplacesHashAndSalt() {
         Receptionist user = newReceptionist("desk");
         service.addUser(user, "secret123");
@@ -233,6 +312,16 @@ class UserServiceTest {
         service.addUser(newReceptionist("bob"), "secret123");
 
         assertEquals(2, service.getAllUsers().size());
+    }
+
+    private static User staffManagerWithoutAdminRole() {
+        return new User(500, "Staff Manager", "01000000013",
+                "manager@example.com", "staff_manager", Role.RECEPTIONIST) {
+            @Override
+            public Set<Permission> getPermissions() {
+                return Set.of(Permission.MANAGE_STAFF);
+            }
+        };
     }
 
     private Receptionist newReceptionist(String username) {

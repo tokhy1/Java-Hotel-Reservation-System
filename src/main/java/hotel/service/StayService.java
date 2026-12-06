@@ -59,6 +59,7 @@ public class StayService {
      * @param reservationId identifier of the reservation to check in
      * @throws RecordNotFoundException   when the reservation or its room does not exist
      * @throws InvalidOperationException when the reservation is not {@code CONFIRMED}
+     *                                   or the room is not {@code AVAILABLE}
      */
     public void checkIn(int reservationId) {
         AuthorizationService.check(Permission.CHECK_IN_OUT);
@@ -72,6 +73,12 @@ public class StayService {
         }
 
         Room room = requireRoom(reservation.getRoomNumber());
+        if (room.getStatus() != RoomStatus.AVAILABLE) {
+            throw new InvalidOperationException(
+                    "Room #" + room.getRoomNumber()
+                            + " cannot be checked in because its status is "
+                            + room.getStatus() + ".");
+        }
         room.setStatus(RoomStatus.OCCUPIED);
         roomRepository.update(room);
 
@@ -81,7 +88,8 @@ public class StayService {
     }
 
     /**
-     * Checks out a checked-in reservation and marks its room available.
+     * Checks out a checked-in reservation and marks its room available unless
+     * the room is under maintenance.
      *
      * @param reservationId identifier of the reservation to check out
      * @throws RecordNotFoundException   when the reservation or its room does not exist
@@ -99,7 +107,11 @@ public class StayService {
         }
 
         Room room = requireRoom(reservation.getRoomNumber());
-        room.setStatus(RoomStatus.AVAILABLE);
+        // A room placed under maintenance during the stay stays out of service
+        // after checkout until an administrator releases it.
+        if (room.getStatus() != RoomStatus.MAINTENANCE) {
+            room.setStatus(RoomStatus.AVAILABLE);
+        }
         roomRepository.update(room);
 
         reservation.setRoom(room);

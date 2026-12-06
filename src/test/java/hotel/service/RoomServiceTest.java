@@ -134,6 +134,42 @@ class RoomServiceTest {
     }
 
     @Test
+    void updateRoomRejectsMaintenanceForCheckedInReservation() {
+        Room occupied = new SingleRoom(117, 1, 90.00, RoomStatus.OCCUPIED);
+        roomService.addRoom(occupied);
+        Customer customer = new Customer(1, "Alice Hassan", "01000000001",
+                "alice@example.com", "A1234567", "Cairo");
+        reservationRepository.seed(21, new Reservation(
+                21, customer, occupied, CHECK_IN, CHECK_OUT,
+                ReservationStatus.CHECKED_IN, 180.00));
+
+        Room maintenance = new SingleRoom(117, 1, 90.00, RoomStatus.MAINTENANCE);
+
+        assertThrows(InvalidOperationException.class,
+                () -> roomService.updateRoom(maintenance));
+        assertEquals(RoomStatus.OCCUPIED,
+                roomService.getRoom(117).orElseThrow().getStatus());
+    }
+
+    @Test
+    void updateRoomRejectsAvailableForCheckedInReservation() {
+        Room occupied = new DoubleRoom(211, 2, 130.00, RoomStatus.OCCUPIED);
+        roomService.addRoom(occupied);
+        Customer customer = new Customer(1, "Alice Hassan", "01000000001",
+                "alice@example.com", "A1234567", "Cairo");
+        reservationRepository.seed(22, new Reservation(
+                22, customer, occupied, CHECK_IN, CHECK_OUT,
+                ReservationStatus.CHECKED_IN, 260.00));
+
+        Room available = new DoubleRoom(211, 2, 130.00, RoomStatus.AVAILABLE);
+
+        assertThrows(InvalidOperationException.class,
+                () -> roomService.updateRoom(available));
+        assertEquals(RoomStatus.OCCUPIED,
+                roomService.getRoom(211).orElseThrow().getStatus());
+    }
+
+    @Test
     void updateAndDeleteMissingRoomThrowRecordNotFoundException() {
         Room missing = new Suite(999, 9, 300.00, RoomStatus.AVAILABLE);
 

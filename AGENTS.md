@@ -334,10 +334,20 @@ add one only with lead approval and update the matrix, enum, tests, and GUI.
   room.calculatePrice(nights)`.
 - Room price multipliers: Single ×1.00, Double ×1.20, Suite ×1.50.
 - Cancellation is allowed only from `CONFIRMED`; it sets `CANCELLED`.
-- Check-in is allowed only from `CONFIRMED`; it sets `CHECKED_IN` and the room
-  to `OCCUPIED`.
+- Check-in is allowed only from `CONFIRMED` and requires the room to be
+  `AVAILABLE`; it sets `CHECKED_IN` and the room to `OCCUPIED`.
 - Check-out is allowed only from `CHECKED_IN`; it sets `CHECKED_OUT` and the
-  room to `AVAILABLE`.
+  room to `AVAILABLE`, except that a room in `MAINTENANCE` stays in
+  `MAINTENANCE`.
+- A checked-in reservation can change only its customer. Its room and stay
+  dates are locked, and the stored room charge is preserved.
+- A checked-in room cannot be changed to `AVAILABLE` or `MAINTENANCE` while the
+  reservation is active.
+- Extra-service orders can be added, updated, or removed only while the
+  reservation is `CONFIRMED` or `CHECKED_IN`. Orders on inactive reservations
+  are read-only.
+- An administrator cannot change their own role. The last remaining
+  administrator cannot be demoted or deleted.
 - Payment amount must be positive and must not exceed the outstanding balance.
 - Final bill = `reservation.totalPrice + sum(service_orders.charge)`.
 - A reservation is paid when total payments cover the final bill.
