@@ -66,3 +66,6 @@ bin/
 .agents/*
 !.agents/skills/
 node_modules/
+
+# Other
+session*

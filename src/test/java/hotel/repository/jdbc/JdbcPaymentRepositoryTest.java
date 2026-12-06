@@ -5,8 +5,12 @@ import hotel.exception.RecordNotFoundException;
 import hotel.exception.StorageException;
 import hotel.model.CardPayment;
 import hotel.model.CashPayment;
+import hotel.model.Customer;
 import hotel.model.Payment;
+import hotel.model.Reservation;
+import hotel.model.SingleRoom;
 import hotel.model.enums.PaymentMethod;
+import hotel.model.enums.RoomStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +21,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +41,7 @@ class JdbcPaymentRepositoryTest {
 
     private String previousDbPath;
     private JdbcPaymentRepository repository;
+    private int reservationId;
 
     @BeforeEach
     void setUp() {
@@ -43,6 +49,16 @@ class JdbcPaymentRepositoryTest {
         System.setProperty("hotel.db.path",
                 tempDirectory.resolve("payments-test.db").toString());
         repository = new JdbcPaymentRepository();
+
+        Customer customer = new Customer(0, "Alice Hassan", "01000000001",
+                "alice@example.com", "A1234567", "Cairo");
+        new JdbcCustomerRepository().add(customer);
+        SingleRoom room = new SingleRoom(101, 1, 80.00, RoomStatus.AVAILABLE);
+        new JdbcRoomRepository().add(room);
+        Reservation reservation = new Reservation(
+                customer, room, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 4));
+        new JdbcReservationRepository().add(reservation);
+        reservationId = reservation.getId();
     }
 
     @AfterEach
@@ -56,7 +72,7 @@ class JdbcPaymentRepositoryTest {
 
     @Test
     void addsAndReadsCashPayment() {
-        CashPayment cash = new CashPayment(2, 150.00, PAYMENT_TIME);
+        CashPayment cash = new CashPayment(reservationId, 150.00, PAYMENT_TIME);
 
         repository.add(cash);
 
@@ -64,7 +80,7 @@ class JdbcPaymentRepositoryTest {
         Optional<Payment> loaded = repository.getById(cash.getId());
         assertTrue(loaded.isPresent());
         assertInstanceOf(CashPayment.class, loaded.get());
-        assertEquals(2, loaded.get().getReservationId());
+        assertEquals(reservationId, loaded.get().getReservationId());
         assertEquals(150.00, loaded.get().getAmount());
         assertEquals(PaymentMethod.CASH, loaded.get().getMethod());
         assertEquals(PAYMENT_TIME, loaded.get().getPaymentDate());
@@ -72,7 +88,7 @@ class JdbcPaymentRepositoryTest {
 
     @Test
     void addsAndReadsCardPayment() {
-        CardPayment card = new CardPayment(2, 138.00, PAYMENT_TIME, "4321");
+        CardPayment card = new CardPayment(reservationId, 138.00, PAYMENT_TIME, "4321");
 
         repository.add(card);
 
@@ -91,8 +107,9 @@ class JdbcPaymentRepositoryTest {
     }
 
     @Test
-    void getAllReturnsSeededAndInsertedPayments() {
-        repository.add(new CashPayment(2, 50.00, PAYMENT_TIME));
+    void getAllReturnsInsertedPayments() {
+        repository.add(new CashPayment(reservationId, 50.00, PAYMENT_TIME));
+        repository.add(new CardPayment(reservationId, 75.00, PAYMENT_TIME, "4321"));
 
         List<Payment> all = repository.getAll();
 
@@ -101,12 +118,12 @@ class JdbcPaymentRepositoryTest {
 
     @Test
     void updatesExistingPayment() {
-        CashPayment cash = new CashPayment(2, 100.00, PAYMENT_TIME);
+        CashPayment cash = new CashPayment(reservationId, 100.00, PAYMENT_TIME);
         repository.add(cash);
 
         LocalDateTime updatedTime = PAYMENT_TIME.plusHours(2);
         CardPayment replacement = new CardPayment(
-                cash.getId(), 2, 125.50, updatedTime, "9876");
+                cash.getId(), reservationId, 125.50, updatedTime, "9876");
         repository.update(replacement);
 
         Optional<Payment> loaded = repository.getById(cash.getId());
@@ -119,10 +136,10 @@ class JdbcPaymentRepositoryTest {
 
     @Test
     void updateFromCardToCashClearsCardLast4() throws SQLException {
-        CardPayment card = new CardPayment(2, 90.00, PAYMENT_TIME, "1234");
+        CardPayment card = new CardPayment(reservationId, 90.00, PAYMENT_TIME, "1234");
         repository.add(card);
 
-        CashPayment cash = new CashPayment(card.getId(), 2, 90.00, PAYMENT_TIME);
+        CashPayment cash = new CashPayment(card.getId(), reservationId, 90.00, PAYMENT_TIME);
         repository.update(cash);
 
         Optional<Payment> loaded = repository.getById(card.getId());
@@ -141,7 +158,7 @@ class JdbcPaymentRepositoryTest {
 
     @Test
     void updateMissingPaymentThrowsRecordNotFoundException() {
-        CashPayment missing = new CashPayment(9999, 2, 50.00, PAYMENT_TIME);
+        CashPayment missing = new CashPayment(9999, reservationId, 50.00, PAYMENT_TIME);
 
         assertThrows(RecordNotFoundException.class, () -> repository.update(missing));
     }
@@ -153,7 +170,7 @@ class JdbcPaymentRepositoryTest {
 
     @Test
     void updateRejectsForeignKeyViolationAsStorageException() {
-        CashPayment cash = new CashPayment(2, 100.00, PAYMENT_TIME);
+        CashPayment cash = new CashPayment(reservationId, 100.00, PAYMENT_TIME);
         repository.add(cash);
         CashPayment orphan = new CashPayment(cash.getId(), 9999, 100.00, PAYMENT_TIME);
 
@@ -162,7 +179,7 @@ class JdbcPaymentRepositoryTest {
 
     @Test
     void deletesPaymentById() {
-        CashPayment cash = new CashPayment(2, 75.00, PAYMENT_TIME);
+        CashPayment cash = new CashPayment(reservationId, 75.00, PAYMENT_TIME);
         repository.add(cash);
 
         repository.delete(cash.getId());
@@ -179,7 +196,7 @@ class JdbcPaymentRepositoryTest {
 
     @Test
     void storesNullCardLast4ForCashPayment() throws SQLException {
-        CashPayment cash = new CashPayment(2, 60.00, PAYMENT_TIME);
+        CashPayment cash = new CashPayment(reservationId, 60.00, PAYMENT_TIME);
         repository.add(cash);
 
         try (Connection connection = DBConnection.getConnection();

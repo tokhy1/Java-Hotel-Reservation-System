@@ -263,8 +263,9 @@ The single source of truth for the schema is [`sql/schema.sql`](sql/schema.sql).
 It is copied onto the classpath by Maven and executed by `DBConnection`.
 
 - The schema is idempotent (`CREATE TABLE IF NOT EXISTS`, `INSERT OR IGNORE`).
-- Demonstration data includes five rooms, two customers, two reservations, one
-  payment, and one service order.
+- Only the default administrator (`admin` / `admin123`) is seeded; all
+  operational tables (`rooms`, `customers`, `reservations`, `payments`,
+  `service_orders`) start empty.
 - The database file is gitignored. Commit schema changes, never the local file.
 - There is no migration framework. During development, delete
   `data/hotel.db` and restart the application to regenerate it.
@@ -419,7 +420,7 @@ The current suite has 76 passing tests. It covers:
 - Foreign keys enabled on every connection.
 - Schema columns and constraints.
 - Default administrator hash.
-- Demonstration seed data.
+- Default administrator hash and empty operational tables on fresh initialization.
 - `Validator` and `DateUtil`.
 - Shared enums and model validation.
 - Room price multipliers for single, double, and suite rooms.

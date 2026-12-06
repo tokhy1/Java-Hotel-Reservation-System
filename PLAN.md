@@ -134,7 +134,7 @@ Repositories use `PreparedStatement` for every query (never string concatenation
 
 - Two bookings of the same room overlap when `newCheckIn < existingCheckOut` and `newCheckOut > existingCheckIn`. Overlaps are rejected.
 - Total price = `room.calculatePrice(nights)`, the polymorphic price of the room type.
-- Check-in sets the room to OCCUPIED. Check-out sets it to AVAILABLE.
+- Check-in sets the room to OCCUPIED and is rejected while another guest is actively checked in. Check-out sets it to AVAILABLE and requires the final bill to be fully paid.
 - Final bill = room price + extra service orders. A reservation is PAID when payments cover the final bill.
 
 ## 7. Java Collections

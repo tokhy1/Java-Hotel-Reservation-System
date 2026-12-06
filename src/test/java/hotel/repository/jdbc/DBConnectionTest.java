@@ -81,19 +81,20 @@ class DBConnectionTest {
     }
 
     @Test
-    void seedsDemonstrationData() throws SQLException {
-        assertEquals(5, countRows("rooms"));
-        assertEquals(2, countRows("customers"));
-        assertEquals(2, countRows("reservations"));
-        assertEquals(1, countRows("payments"));
-        assertEquals(1, countRows("service_orders"));
+    void seedsOnlyDefaultAdminAndLeavesOperationalTablesEmpty() throws SQLException {
+        assertEquals(1, countRows("users"));
+        assertEquals(0, countRows("rooms"));
+        assertEquals(0, countRows("customers"));
+        assertEquals(0, countRows("reservations"));
+        assertEquals(0, countRows("payments"));
+        assertEquals(0, countRows("service_orders"));
     }
 
     @Test
     void schemaInitializationIsIdempotent() throws SQLException {
         DBConnection.initialize();
         DBConnection.initialize();
-        assertEquals(5, countRows("rooms"));
+        assertEquals(0, countRows("rooms"));
         assertEquals(1, countRows("users"));
     }
 
@@ -119,10 +120,20 @@ class DBConnectionTest {
     @Test
     void rejectsReservationWithMissingCustomer() throws SQLException {
         try (Connection connection = DBConnection.getConnection();
+             PreparedStatement seedRoom = connection.prepareStatement(
+                     "INSERT INTO rooms (room_number, type, floor, price_per_night, status) "
+                             + "VALUES (?, ?, ?, ?, ?)");
              PreparedStatement statement = connection.prepareStatement(
                      "INSERT INTO reservations "
                              + "(customer_id, room_number, check_in, check_out, status, total_price) "
                              + "VALUES (?, ?, ?, ?, ?, ?)")) {
+            seedRoom.setInt(1, 101);
+            seedRoom.setString(2, "SINGLE");
+            seedRoom.setInt(3, 1);
+            seedRoom.setDouble(4, 80.00);
+            seedRoom.setString(5, "AVAILABLE");
+            seedRoom.executeUpdate();
+
             statement.setInt(1, 999);
             statement.setInt(2, 101);
             statement.setString(3, "2027-01-10");

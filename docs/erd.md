@@ -101,14 +101,13 @@ erDiagram
 
 ## Seed data
 
-`schema.sql` seeds:
+`schema.sql` seeds only:
 
 - The default administrator `admin` / `admin123` with the fixed password
   contract documented in `docs/contracts.md`.
-- Five demonstration rooms.
-- Two demonstration customers.
-- One confirmed reservation and one checked-in reservation.
-- One cash payment and one food service order.
+
+All operational tables (`rooms`, `customers`, `reservations`, `payments`, and
+`service_orders`) start empty.
 
 The database file itself (`data/hotel.db`) is local and gitignored. The schema
 is the committed source of truth.

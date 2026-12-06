@@ -1,51 +1,66 @@
 package hotel;
 
+import hotel.gui.AlertHelper;
+import hotel.gui.LoginView;
+import hotel.gui.MainView;
+import hotel.repository.jdbc.DBConnection;
 import javafx.application.Application;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.application.Platform;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
+import java.net.URL;
+import java.sql.SQLException;
+
 /**
- * Temporary application entry point for the shared project foundation.
- *
- * <p>Feature 1 and Feature 2 owners replace this placeholder with the real
- * {@code LoginView}/{@code MainView} flow. Keeping this screen free of feature
- * dependencies lets the foundation compile and run before those features are
- * implemented.</p>
+ * JavaFX application entry point for the Hotel Reservation System.
  */
 public class Main extends Application {
 
+    private AppServices appServices;
+    private Scene scene;
+
     @Override
     public void start(Stage stage) {
-        Label title = new Label("Hotel Reservation System");
-        title.getStyleClass().add("app-title");
+        try {
+            DBConnection.initialize();
+        } catch (SQLException exception) {
+            AlertHelper.showError(
+                    "Startup Error",
+                    "Could not initialize the hotel database: " + exception.getMessage());
+            Platform.exit();
+            return;
+        }
 
-        Label subtitle = new Label("Project foundation is ready.");
-        subtitle.getStyleClass().add("app-subtitle");
+        appServices = new AppServices();
 
-        Label note = new Label(
-                "Sign in, navigation, and feature screens will be connected by the team.");
-        note.getStyleClass().add("app-note");
-
-        VBox root = new VBox(12, title, subtitle, note);
-        root.setAlignment(Pos.CENTER);
-        root.setPadding(new Insets(40));
-        root.getStyleClass().add("app-root");
-
-        Scene scene = new Scene(root, 720, 420);
-        java.net.URL stylesheet = Main.class.getResource("/css/style.css");
+        scene = new Scene(new StackPane(), 1120, 720);
+        URL stylesheet = Main.class.getResource("/css/style.css");
         if (stylesheet != null) {
             scene.getStylesheets().add(stylesheet.toExternalForm());
         }
 
         stage.setTitle("Hotel Reservation System");
-        stage.setMinWidth(640);
-        stage.setMinHeight(360);
+        stage.setMinWidth(900);
+        stage.setMinHeight(600);
         stage.setScene(scene);
+
+        showLoginView();
         stage.show();
+    }
+
+    private void showLoginView() {
+        LoginView loginView = new LoginView(
+                appServices.getAuthService(),
+                user -> showMainView());
+        scene.setRoot(loginView);
+        Platform.runLater(loginView::focusUsername);
+    }
+
+    private void showMainView() {
+        MainView mainView = new MainView(appServices, this::showLoginView);
+        scene.setRoot(mainView);
     }
 
     public static void main(String[] args) {
