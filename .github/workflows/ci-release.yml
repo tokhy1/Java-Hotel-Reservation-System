@@ -1,20 +1,18 @@
 name: Build, Test, and Release
 
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - 'v*'
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
+      create_release:
+        description: 'Publish a GitHub Release'
+        type: boolean
+        required: true
+        default: false
       release_tag:
-        description: 'Optional tag to publish a GitHub Release (e.g. v1.0.0). Leave empty for CI build only.'
+        description: 'Release tag when publishing (e.g. v1.0.0)'
+        type: string
         required: false
-        default: ''
+        default: 'v1.0.0'
 
 permissions:
   contents: write
@@ -39,17 +37,17 @@ jobs:
 
       - name: Resolve version metadata
         run: |
-          $isTag = "${{ github.ref }}".StartsWith("refs/tags/v")
+          $createRelease = "${{ github.event.inputs.create_release }}" -eq "true"
           $manualTag = "${{ github.event.inputs.release_tag }}".Trim()
 
-          if ($isTag) {
-            $releaseTag = "${{ github.ref_name }}"
-            $shouldRelease = "true"
-          } elseif ($manualTag) {
+          if ($createRelease) {
+            if (-not $manualTag) {
+              throw "release_tag is required when create_release is true."
+            }
             $releaseTag = $manualTag
             $shouldRelease = "true"
           } else {
-            $releaseTag = "ci-${{ github.run_number }}"
+            $releaseTag = "build-${{ github.run_number }}"
             $shouldRelease = "false"
           }
 
