@@ -49,7 +49,7 @@ public class MainView extends BorderPane {
         getStyleClass().add("shell-root");
 
         sectionTitleLabel = new Label("Dashboard");
-        sectionTitleLabel.getStyleClass().add("section-title");
+        sectionTitleLabel.getStyleClass().addAll("section-title", "nb-section-title");
 
         contentContainer = new StackPane();
         contentContainer.getStyleClass().add("content-area");
@@ -64,17 +64,17 @@ public class MainView extends BorderPane {
     }
 
     private VBox buildSidebar() {
-        Label brand = new Label("Hotel System");
-        brand.getStyleClass().add("sidebar-brand");
+        Label brand = new Label("HOTEL SYSTEM");
+        brand.getStyleClass().addAll("sidebar-brand", "nb-brand");
 
         Label subtitle = new Label("Front Desk & Operations");
-        subtitle.getStyleClass().add("sidebar-subtitle");
+        subtitle.getStyleClass().addAll("sidebar-subtitle", "nb-brand-sub");
 
         Region divider = new Region();
-        divider.getStyleClass().add("sidebar-divider");
+        divider.getStyleClass().addAll("sidebar-divider", "nb-divider");
 
         VBox sidebar = new VBox(10, brand, subtitle, divider, navContainer);
-        sidebar.getStyleClass().add("sidebar");
+        sidebar.getStyleClass().addAll("sidebar", "nb-sidebar");
         VBox.setMargin(divider, new Insets(0, 0, 8, 0));
         return sidebar;
     }
@@ -88,21 +88,21 @@ public class MainView extends BorderPane {
         String displayRole = currentUser != null ? currentUser.getRole().name() : "";
 
         Label userNameLabel = new Label(displayName);
-        userNameLabel.getStyleClass().add("user-name");
+        userNameLabel.getStyleClass().addAll("user-name", "nb-user-name");
 
         Label userRoleLabel = new Label(displayRole);
-        userRoleLabel.getStyleClass().add("user-role");
+        userRoleLabel.getStyleClass().addAll("user-role", "nb-user-role");
 
         HBox userPill = new HBox(10, userNameLabel, userRoleLabel);
-        userPill.getStyleClass().add("user-pill");
+        userPill.getStyleClass().addAll("user-pill", "nb-user-pill");
         userPill.setAlignment(Pos.CENTER);
 
         Button logoutButton = new Button("Logout");
-        logoutButton.getStyleClass().add("logout-button");
+        logoutButton.getStyleClass().addAll("logout-button", "nb-logout");
         logoutButton.setOnAction(event -> handleLogout());
 
         HBox header = new HBox(12, sectionTitleLabel, spacer, userPill, logoutButton);
-        header.getStyleClass().add("top-header");
+        header.getStyleClass().addAll("top-header", "nb-header");
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
     }
@@ -166,7 +166,7 @@ public class MainView extends BorderPane {
                 continue;
             }
             Button button = new Button(item.label);
-            button.getStyleClass().add("nav-button");
+            button.getStyleClass().addAll("nav-button", "nb-nav-button");
             button.setOnAction(event -> selectNavItem(button, item));
             navContainer.getChildren().add(button);
             navButtons.add(button);
@@ -188,14 +188,18 @@ public class MainView extends BorderPane {
 
     private void selectNavItem(Button selectedButton, NavItem item) {
         for (Button button : navButtons) {
-            button.getStyleClass().remove("nav-button-active");
+            button.getStyleClass().removeAll("nav-button-active", "nb-nav-active");
         }
-        selectedButton.getStyleClass().add("nav-button-active");
+        selectedButton.getStyleClass().addAll("nav-button-active", "nb-nav-active");
         sectionTitleLabel.setText(item.label);
         item.onSelect.run();
     }
 
     private void showView(Node view) {
+        contentContainer.getStyleClass().remove("nb-content-active");
+        if (view instanceof UserView) {
+            contentContainer.getStyleClass().add("nb-content-active");
+        }
         contentContainer.getChildren().setAll(view);
         StackPane.setAlignment(view, Pos.TOP_LEFT);
     }

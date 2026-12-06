@@ -70,6 +70,7 @@ public class UserView extends VBox {
     public UserView(UserService userService) {
         this.userService = Objects.requireNonNull(userService, "UserService is required.");
 
+        getStyleClass().add("nb-user-view");
         setSpacing(16);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
@@ -98,25 +99,25 @@ public class UserView extends VBox {
         message.getStyleClass().add("placeholder-subtitle");
 
         VBox card = new VBox(12, tag, title, message);
-        card.getStyleClass().add("content-card");
+        card.getStyleClass().addAll("content-card", "nb-card");
         card.setMaxWidth(640);
         return card;
     }
 
     private HBox buildHeader() {
         Label title = new Label("User Management");
-        title.getStyleClass().add("section-title");
+        title.getStyleClass().addAll("section-title", "nb-view-title");
 
         Label subtitle = new Label(
                 "Create, update, and manage administrator and receptionist accounts.");
-        subtitle.getStyleClass().add("app-subtitle");
+        subtitle.getStyleClass().addAll("app-subtitle", "nb-view-subtitle");
 
         VBox titleBox = new VBox(4, title, subtitle);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        countBadge.getStyleClass().add("count-badge");
+        countBadge.getStyleClass().addAll("count-badge", "nb-count-badge");
 
         HBox header = new HBox(12, titleBox, spacer, countBadge);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -126,17 +127,18 @@ public class UserView extends VBox {
     private HBox buildToolbar() {
         searchField.setPromptText("Search by name, username, phone, or email...");
         searchField.setPrefWidth(280);
+        searchField.getStyleClass().add("nb-field");
         HBox.setHgrow(searchField, Priority.SOMETIMES);
 
         Button refreshButton = new Button("Refresh");
-        refreshButton.getStyleClass().add("secondary-button");
+        refreshButton.getStyleClass().addAll("secondary-button", "nb-btn");
         refreshButton.setOnAction(event -> loadUsers());
 
         Button addButton = new Button("Add User");
-        addButton.getStyleClass().add("primary-button");
+        addButton.getStyleClass().addAll("primary-button", "nb-btn", "nb-btn-primary");
         addButton.setOnAction(event -> openUserDialog(null));
 
-        editButton.getStyleClass().add("secondary-button");
+        editButton.getStyleClass().addAll("secondary-button", "nb-btn");
         editButton.setOnAction(event -> {
             User selected = requireSelectedUser();
             if (selected != null) {
@@ -144,10 +146,10 @@ public class UserView extends VBox {
             }
         });
 
-        resetPasswordButton.getStyleClass().add("secondary-button");
+        resetPasswordButton.getStyleClass().addAll("secondary-button", "nb-btn");
         resetPasswordButton.setOnAction(event -> handleResetPassword());
 
-        deleteButton.getStyleClass().add("danger-button");
+        deleteButton.getStyleClass().addAll("danger-button", "nb-btn", "nb-btn-danger");
         deleteButton.setOnAction(event -> handleDelete());
 
         Region spacer = new Region();
@@ -156,7 +158,7 @@ public class UserView extends VBox {
         HBox toolbar = new HBox(10,
                 searchField, refreshButton, spacer,
                 addButton, editButton, resetPasswordButton, deleteButton);
-        toolbar.getStyleClass().add("toolbar-bar");
+        toolbar.getStyleClass().addAll("toolbar-bar", "nb-toolbar");
         toolbar.setAlignment(Pos.CENTER_LEFT);
         return toolbar;
     }
@@ -167,6 +169,7 @@ public class UserView extends VBox {
         SortedList<User> sortedUsers = new SortedList<>(filteredUsers);
         sortedUsers.comparatorProperty().bind(userTable.comparatorProperty());
         userTable.setItems(sortedUsers);
+        userTable.getStyleClass().add("nb-table");
         userTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         userTable.setPlaceholder(new Label("No staff accounts found."));
         userTable.setRowFactory(table -> {
@@ -180,7 +183,7 @@ public class UserView extends VBox {
         });
 
         VBox card = new VBox(userTable);
-        card.getStyleClass().add("table-card");
+        card.getStyleClass().addAll("table-card", "nb-table-card");
         VBox.setVgrow(userTable, Priority.ALWAYS);
         return card;
     }
@@ -218,8 +221,9 @@ public class UserView extends VBox {
                     return;
                 }
                 Label pill = new Label(role.name());
-                pill.getStyleClass().add(
-                        role == Role.ADMIN ? "role-badge-admin" : "role-badge-receptionist");
+                pill.getStyleClass().addAll(
+                        role == Role.ADMIN ? "role-badge-admin" : "role-badge-receptionist",
+                        role == Role.ADMIN ? "nb-badge-admin" : "nb-badge-receptionist");
                 setGraphic(pill);
                 setText(null);
             }
@@ -254,7 +258,7 @@ public class UserView extends VBox {
 
     private void loadUsers() {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_STAFF)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to view staff accounts.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to view staff accounts.");
             return;
         }
         try {
@@ -262,7 +266,7 @@ public class UserView extends VBox {
             masterUsers.setAll(users);
             updateCountBadge();
         } catch (UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Load Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Load Failed", exception.getMessage());
         }
     }
 
@@ -278,7 +282,7 @@ public class UserView extends VBox {
 
     private void openUserDialog(User existingUser) {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_STAFF)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to manage staff accounts.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to manage staff accounts.");
             return;
         }
 
@@ -341,6 +345,7 @@ public class UserView extends VBox {
         }
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
 
         Button saveButton = (Button) dialog.getDialogPane().lookupButton(saveButtonType);
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
@@ -359,7 +364,7 @@ public class UserView extends VBox {
                             existingUser.getId(), name, phone, email, username, role);
                     userService.updateUser(updated);
                     loadUsers();
-                    AlertHelper.showInfo("User Updated",
+                    AlertHelper.showInfoNeo("User Updated",
                             "Staff account '" + updated.getUsername() + "' was updated.");
                 } else {
                     String plainPassword = passwordField.getText();
@@ -368,14 +373,14 @@ public class UserView extends VBox {
                     userService.addUser(created, plainPassword);
                     passwordField.clear();
                     loadUsers();
-                    AlertHelper.showInfo("User Created",
+                    AlertHelper.showInfoNeo("User Created",
                             "Staff account '" + created.getUsername() + "' was created.");
                 }
             } catch (InvalidInputException | DuplicateRecordException
                      | RecordNotFoundException | UnauthorizedException
                      | StorageException exception) {
                 passwordField.clear();
-                AlertHelper.showError(
+                AlertHelper.showErrorNeo(
                         isEdit ? "Update Failed" : "Creation Failed", exception.getMessage());
                 event.consume();
             }
@@ -386,7 +391,7 @@ public class UserView extends VBox {
 
     private void handleResetPassword() {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_STAFF)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to reset passwords.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to reset passwords.");
             return;
         }
         User selected = requireSelectedUser();
@@ -420,6 +425,7 @@ public class UserView extends VBox {
         grid.add(confirmPasswordField, 1, 1);
 
         dialog.getDialogPane().setContent(grid);
+        AlertHelper.applyNeoBrutalist(dialog.getDialogPane());
 
         Button resetButton = (Button) dialog.getDialogPane().lookupButton(resetButtonType);
         resetButton.addEventFilter(ActionEvent.ACTION, event -> {
@@ -431,11 +437,11 @@ public class UserView extends VBox {
                     throw new InvalidInputException("Passwords do not match.");
                 }
                 userService.resetPassword(selected.getId(), newPassword);
-                AlertHelper.showInfo("Password Reset",
+                AlertHelper.showInfoNeo("Password Reset",
                         "Password for '" + selected.getUsername() + "' was updated.");
             } catch (InvalidInputException | RecordNotFoundException
                      | UnauthorizedException | StorageException exception) {
-                AlertHelper.showError("Reset Password Failed", exception.getMessage());
+                AlertHelper.showErrorNeo("Reset Password Failed", exception.getMessage());
                 event.consume();
             } finally {
                 newPasswordField.clear();
@@ -448,7 +454,7 @@ public class UserView extends VBox {
 
     private void handleDelete() {
         if (!AuthorizationService.hasPermission(Permission.MANAGE_STAFF)) {
-            AlertHelper.showError("Unauthorized", "You are not allowed to delete staff accounts.");
+            AlertHelper.showErrorNeo("Unauthorized", "You are not allowed to delete staff accounts.");
             return;
         }
         User selected = requireSelectedUser();
@@ -456,7 +462,7 @@ public class UserView extends VBox {
             return;
         }
 
-        boolean confirmed = AlertHelper.confirm(
+        boolean confirmed = AlertHelper.confirmNeo(
                 "Delete Staff Account",
                 "Delete user '" + selected.getUsername() + "' (" + selected.getName() + ")?");
         if (!confirmed) {
@@ -466,18 +472,18 @@ public class UserView extends VBox {
         try {
             userService.deleteUser(selected.getId());
             loadUsers();
-            AlertHelper.showInfo("User Deleted",
+            AlertHelper.showInfoNeo("User Deleted",
                     "Staff account '" + selected.getUsername() + "' was deleted.");
         } catch (InvalidOperationException | RecordNotFoundException
                  | UnauthorizedException | StorageException exception) {
-            AlertHelper.showError("Delete Failed", exception.getMessage());
+            AlertHelper.showErrorNeo("Delete Failed", exception.getMessage());
         }
     }
 
     private User requireSelectedUser() {
         User selected = userTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            AlertHelper.showWarning("No User Selected", "Please select a user from the table.");
+            AlertHelper.showWarningNeo("No User Selected", "Please select a user from the table.");
         }
         return selected;
     }

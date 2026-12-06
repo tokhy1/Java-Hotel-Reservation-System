@@ -1,0 +1,143 @@
+# Neo-Brutalist Design System (Pilot)
+
+Handoff reference for the two-screen visual pilot: `LoginView`, `UserView`,
+and the shared `MainView` sidebar/header.
+
+> The other eight feature screens keep their original styling until they are
+> redesigned in later, individually approved tasks.
+
+---
+
+## 1. Palette
+
+| Token | Hex | Usage |
+|---|---|---|
+| Ink Black | `#171717` | Borders, text, sidebar, table headers |
+| Warm Cream | `#F3EFE5` | Page surfaces, header, login form panel |
+| Acid Lime | `#D9FF43` | Primary actions, active navigation, selection |
+| Signal Orange | `#FF633E` | Hover accents, destructive actions, focus rings |
+| White | `#FFFFFF` | Cards, inputs, table rows |
+
+JavaFX 17 CSS has no custom properties, so hex values are repeated in
+`style.css` and must be copied from this table for new components.
+
+## 2. Typography
+
+- Display / headings: `"Arial Black"`, then system fallback.
+- Body / labels / tables: `"Segoe UI"`, bold where emphasis is needed.
+- No bundled font files are used or permitted for this pilot.
+
+## 3. Visual rules
+
+- Square corners: `-fx-background-radius: 0; -fx-border-radius: 0`.
+- Thick borders: 2–3 px Ink Black.
+- Hard offset shadow: `dropshadow(gaussian, #171717, 0, 0, N, N)`.
+- Pressed state: translate by the shadow offset and remove the shadow.
+- High contrast only; no grey-on-grey text.
+- Active navigation: Acid Lime fill, Ink text, Orange hard shadow.
+
+## 4. Isolation model
+
+- All pilot styles use the `nb-` prefix, except the opt-in `.neo-dialog`
+  class.
+- Existing global selectors are untouched; the pilot section is appended to
+  `src/main/resources/css/style.css`.
+- `MainView` adds `nb-content-active` to the content container only while a
+  `UserView` is displayed. Other views therefore keep the original content
+  background and padding.
+- Other views reuse base classes such as `primary-button`, `toolbar-bar`, and
+  `table-card`; those base rules were not modified.
+
+## 5. Class reference
+
+### Shared shell (`MainView`)
+
+| Class | Purpose |
+|---|---|
+| `nb-sidebar` | Ink sidebar with right border |
+| `nb-brand`, `nb-brand-sub` | Lime brand and cream subtitle |
+| `nb-divider` | Lime divider bar |
+| `nb-nav-button` | Sidebar navigation item |
+| `nb-nav-active` | Active navigation item |
+| `nb-header` | Cream top header with bottom border |
+| `nb-section-title` | Header section title |
+| `nb-user-pill`, `nb-user-name`, `nb-user-role` | Signed-in user block |
+| `nb-logout` | Logout button |
+| `nb-content-active` | Cream surface, UserView only |
+
+### Login (`LoginView`)
+
+| Class | Purpose |
+|---|---|
+| `nb-login-root` | Cream full-screen background |
+| `nb-login-card` | Split card with thick border and hard shadow |
+| `nb-login-brand`, `nb-login-badge`, `nb-login-title`, `nb-login-sub`, `nb-login-note` | Ink brand panel |
+| `nb-login-form`, `nb-login-heading` | Cream form panel |
+| `nb-label`, `nb-field` | Form labels and inputs |
+| `nb-primary` | Lime primary button |
+
+### User management (`UserView`)
+
+| Class | Purpose |
+|---|---|
+| `nb-user-view` | Root marker |
+| `nb-card` | Unauthorized-state card |
+| `nb-view-title`, `nb-view-subtitle`, `nb-count-badge` | Page header |
+| `nb-toolbar` | Search and action bar |
+| `nb-btn`, `nb-btn-primary`, `nb-btn-danger` | Toolbar buttons |
+| `nb-table-card`, `nb-table` | Table frame and TableView |
+| `nb-badge-admin`, `nb-badge-receptionist` | Role pills |
+
+### Dialogs (`AlertHelper`)
+
+| Class / API | Purpose |
+|---|---|
+| `AlertHelper.applyNeoBrutalist(DialogPane)` | Adds `style.css` and `neo-dialog` to a dialog |
+| `showInfoNeo`, `showWarningNeo`, `showErrorNeo`, `confirmNeo` | Themed alert variants |
+| `.neo-dialog` | Scoped dialog styling |
+
+The original `showInfo`, `showWarning`, `showError`, and `confirm` methods are
+unchanged and still use the default JavaFX appearance.
+
+## 6. Files changed by the pilot
+
+- `src/main/resources/css/style.css` (appended pilot section only)
+- `src/main/java/hotel/gui/LoginView.java`
+- `src/main/java/hotel/gui/MainView.java`
+- `src/main/java/hotel/gui/UserView.java`
+- `src/main/java/hotel/gui/AlertHelper.java` (opt-in methods only)
+- `docs/neo-brutalist-design.md` (this document)
+
+No service, repository, model, schema, `pom.xml`, test, or other view was
+modified.
+
+## 7. Extending the design to another screen
+
+1. Add an `nb-` class to the view's root and to each visual region.
+2. Reuse the shared `nb-` classes where the component matches the pilot.
+3. Add new `nb-` rules at the end of the pilot CSS section; never edit the
+   original selectors.
+4. Do not change shared base classes used by unredesigned screens.
+5. If the page needs the cream surface, add a conditional class in
+   `MainView.showView` similar to `nb-content-active`.
+6. Theme dialogs with `AlertHelper.applyNeoBrutalist(...)` and the `*Neo`
+   alert variants.
+7. Run `.\mvnw.cmd clean test` and manually inspect 1120×720 and 900×600.
+
+## 8. Verification
+
+- Automated baseline: `Tests run: 256, Failures: 0, Errors: 0, Skipped: 0`.
+- Manual checks: admin and receptionist login, sidebar/header, UserView
+  search, create/edit/reset/delete dialogs, unauthorized UserView state,
+  window sizes 1120×720 and 900×600.
+- Screenshots go in `docs/screenshots/` when the owner captures them.
+
+## 9. Known constraints
+
+- JavaFX CSS has no variables, `box-shadow`, or letter-spacing; shadows use
+  `-fx-effect` and pressed states use translation.
+- "Arial Black" is expected from the operating system. If it is unavailable,
+  JavaFX falls back to the default system font.
+- TableView scrollbars and ComboBox popups keep platform styling; only the
+  table body, headers, and closed ComboBox are themed.
+- Dialog icons are standard JavaFX alert graphics.

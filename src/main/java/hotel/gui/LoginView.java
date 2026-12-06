@@ -11,6 +11,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -19,6 +22,9 @@ import java.util.function.Consumer;
 
 /**
  * JavaFX sign-in screen for staff authentication.
+ *
+ * <p>The visual design is part of the Neo-Brutalist pilot. Authentication,
+ * validation, and callback behaviour are unchanged.</p>
  */
 public class LoginView extends StackPane {
 
@@ -40,32 +46,48 @@ public class LoginView extends StackPane {
         this.onLoginSuccess = Objects.requireNonNull(
                 onLoginSuccess, "Login success callback is required.");
 
-        getStyleClass().add("app-root");
+        getStyleClass().addAll("app-root", "nb-login-root");
         setPadding(new Insets(32));
 
         Label badge = new Label("HOTEL MANAGEMENT");
-        badge.getStyleClass().add("login-badge");
+        badge.getStyleClass().addAll("login-badge", "nb-login-badge");
 
         Label title = new Label("Hotel Reservation System");
-        title.getStyleClass().add("app-title");
+        title.getStyleClass().addAll("app-title", "nb-login-title");
+        title.setWrapText(true);
 
         Label subtitle = new Label("Sign in with your staff account to continue.");
-        subtitle.getStyleClass().add("app-subtitle");
+        subtitle.getStyleClass().addAll("app-subtitle", "nb-login-sub");
+        subtitle.setWrapText(true);
 
-        VBox headerBox = new VBox(6, badge, title, subtitle);
-        headerBox.setAlignment(Pos.CENTER_LEFT);
+        Region brandSpacer = new Region();
+        VBox.setVgrow(brandSpacer, Priority.ALWAYS);
 
-        Label usernameLabel = new Label("Username");
-        usernameLabel.getStyleClass().add("form-label");
+        Label brandNote = new Label("FRONT DESK  /  ROOMS  /  RESERVATIONS  /  PAYMENTS");
+        brandNote.getStyleClass().add("nb-login-note");
+        brandNote.setWrapText(true);
+
+        VBox brandBox = new VBox(16, badge, title, subtitle, brandSpacer, brandNote);
+        brandBox.getStyleClass().add("nb-login-brand");
+        brandBox.setAlignment(Pos.TOP_LEFT);
+        HBox.setHgrow(brandBox, Priority.ALWAYS);
+
+        Label formHeading = new Label("STAFF SIGN IN");
+        formHeading.getStyleClass().add("nb-login-heading");
+
+        Label usernameLabel = new Label("USERNAME");
+        usernameLabel.getStyleClass().addAll("form-label", "nb-label");
 
         usernameField = new TextField();
         usernameField.setPromptText("Enter your username");
+        usernameField.getStyleClass().add("nb-field");
 
-        Label passwordLabel = new Label("Password");
-        passwordLabel.getStyleClass().add("form-label");
+        Label passwordLabel = new Label("PASSWORD");
+        passwordLabel.getStyleClass().addAll("form-label", "nb-label");
 
         passwordField = new PasswordField();
         passwordField.setPromptText("Enter your password");
+        passwordField.getStyleClass().add("nb-field");
         usernameField.setOnAction(event -> passwordField.requestFocus());
         passwordField.setOnAction(event -> handleLogin());
 
@@ -75,14 +97,22 @@ public class LoginView extends StackPane {
         formBox.setPadding(new Insets(8, 0, 8, 0));
 
         loginButton = new Button("Sign In");
-        loginButton.getStyleClass().add("primary-button");
+        loginButton.getStyleClass().addAll("primary-button", "nb-primary");
         loginButton.setMaxWidth(Double.MAX_VALUE);
         loginButton.setDefaultButton(true);
         loginButton.setOnAction(event -> handleLogin());
 
-        VBox card = new VBox(16, headerBox, formBox, loginButton);
-        card.getStyleClass().add("login-card");
-        card.setMaxWidth(420);
+        Label formNote = new Label("Authorized hotel staff only.");
+        formNote.getStyleClass().add("app-note");
+
+        VBox formPanel = new VBox(18, formHeading, formBox, loginButton, formNote);
+        formPanel.getStyleClass().add("nb-login-form");
+        formPanel.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(formPanel, Priority.ALWAYS);
+
+        HBox card = new HBox(brandBox, formPanel);
+        card.getStyleClass().add("nb-login-card");
+        card.setMaxWidth(840);
         card.setMinWidth(340);
 
         getChildren().add(card);
