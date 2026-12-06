@@ -474,6 +474,7 @@ public class PaymentView extends VBox {
 
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Record Payment");
+        dialog.setResizable(true);
         dialog.setHeaderText(String.format(
                 "Reservation #%d - %s (Remaining Balance: $%.2f)",
                 selected.getId(), selected.getCustomer().getName(), currentBalance));
@@ -503,17 +504,16 @@ public class PaymentView extends VBox {
         TextField cardLast4Field = new TextField();
         cardLast4Field.setPromptText("4 digits only (e.g. 1234)");
 
+        // Keep both nodes managed so the dialog always reserves the card row.
+        // Toggling only visibility prevents the growing dialog from pushing the
+        // button bar below the window edge when CARD is selected.
         cardLast4Label.setVisible(false);
-        cardLast4Label.setManaged(false);
         cardLast4Field.setVisible(false);
-        cardLast4Field.setManaged(false);
 
         methodCombo.valueProperty().addListener((obs, oldMethod, newMethod) -> {
             boolean isCard = newMethod == PaymentMethod.CARD;
             cardLast4Label.setVisible(isCard);
-            cardLast4Label.setManaged(isCard);
             cardLast4Field.setVisible(isCard);
-            cardLast4Field.setManaged(isCard);
             if (!isCard) {
                 cardLast4Field.clear();
             }
@@ -574,6 +574,7 @@ public class PaymentView extends VBox {
 
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Correct Payment Amount");
+        dialog.setResizable(true);
         dialog.setHeaderText(String.format(
                 "Payment #%d (%s) for Reservation #%d",
                 selected.getId(), selected.getMethod(), selected.getReservationId()));

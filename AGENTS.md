@@ -334,11 +334,13 @@ add one only with lead approval and update the matrix, enum, tests, and GUI.
   room.calculatePrice(nights)`.
 - Room price multipliers: Single ×1.00, Double ×1.20, Suite ×1.50.
 - Cancellation is allowed only from `CONFIRMED`; it sets `CANCELLED`.
-- Check-in is allowed only from `CONFIRMED` and requires the room to be
-  `AVAILABLE`; it sets `CHECKED_IN` and the room to `OCCUPIED`.
-- Check-out is allowed only from `CHECKED_IN`; it sets `CHECKED_OUT` and the
-  room to `AVAILABLE`, except that a room in `MAINTENANCE` stays in
-  `MAINTENANCE`.
+- Check-in is allowed only from `CONFIRMED`, requires the room not to be in
+  `MAINTENANCE`, and rejects a room that another reservation is actively using.
+  A stale `OCCUPIED` flag with no active checked-in stay is repaired; check-in
+  sets `CHECKED_IN` and the room to `OCCUPIED`.
+- Check-out is allowed only from `CHECKED_IN` and requires the final bill to be
+  fully paid; it sets `CHECKED_OUT` and the room to `AVAILABLE`, except that a
+  room in `MAINTENANCE` stays in `MAINTENANCE`.
 - A checked-in reservation can change only its customer. Its room and stay
   dates are locked, and the stored room charge is preserved.
 - A checked-in room cannot be changed to `AVAILABLE` or `MAINTENANCE` while the
@@ -580,6 +582,7 @@ Maven Wrapper version: 3.9.9. Java: 17. JavaFX: 17.0.13. SQLite JDBC:
 | Onboarding | Agents ask for the member's feature and branch before editing | Approved |
 | Delivery | GUI work deferred to Phase B after all repository/service branches merge | Approved |
 | Delivery | Phase B uses `feature/gui-integration` and `feature/<number>-view` branches | Approved |
+| 2026-12-07 | Check-out requires a fully paid bill; check-in repairs stale `OCCUPIED` status but rejects another active checked-in stay | Approved |
 
 If a decision above is challenged, the project lead resolves it and updates
 `docs/contracts.md` and this log. Do not change behavior silently.

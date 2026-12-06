@@ -81,6 +81,7 @@ public class DashboardView extends ScrollPane {
         setFitToWidth(true);
         getStyleClass().addAll("dashboard-scroll", "nb-dashboard");
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        ScrollHelper.installSmoothScrolling(this);
 
         if (!canViewDashboard) {
             setContent(buildUnauthorizedCard());

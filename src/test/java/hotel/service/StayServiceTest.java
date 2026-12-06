@@ -5,6 +5,7 @@ import hotel.exception.InvalidInputException;
 import hotel.exception.InvalidOperationException;
 import hotel.exception.RecordNotFoundException;
 import hotel.exception.UnauthorizedException;
+import hotel.model.CashPayment;
 import hotel.model.Customer;
 import hotel.model.Payment;
 import hotel.model.Receptionist;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,6 +34,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StayServiceTest {
 
@@ -76,6 +79,11 @@ class StayServiceTest {
         Session.clear();
     }
 
+    private static Customer anotherCustomer() {
+        return new Customer(
+                2, "Omar Ali", "01000000003", "omar@example.com", "B7654321", "Giza");
+    }
+
     @Test
     void checkInMarksReservationCheckedInAndRoomOccupied() {
         stayService.checkIn(1);
@@ -92,6 +100,8 @@ class StayServiceTest {
     void checkOutMarksReservationCheckedOutAndRoomAvailable() {
         reservation.setStatus(ReservationStatus.CHECKED_IN);
         roomRepository.getById(101).orElseThrow().setStatus(RoomStatus.OCCUPIED);
+        paymentRepository.add(new CashPayment(
+                1, 1, 200.00, LocalDateTime.of(2026, 12, 12, 11, 0)));
 
         stayService.checkOut(1);
 
@@ -118,14 +128,51 @@ class StayServiceTest {
     }
 
     @Test
-    void checkInRejectsOccupiedRoom() {
+    void checkInRepairsStaleOccupiedRoomStatus() {
         roomRepository.getById(101).orElseThrow().setStatus(RoomStatus.OCCUPIED);
+
+        stayService.checkIn(1);
+
+        assertEquals(ReservationStatus.CHECKED_IN,
+                reservationRepository.getById(1).orElseThrow().getStatus());
+        assertEquals(RoomStatus.OCCUPIED,
+                roomRepository.getById(101).orElseThrow().getStatus());
+        assertEquals(1, reservationRepository.updateCount);
+        assertEquals(1, roomRepository.updateCount);
+    }
+
+    @Test
+    void checkInRejectsRoomOccupiedByAnotherActiveStay() {
+        Reservation otherStay = new Reservation(
+                2, anotherCustomer(), reservation.getRoom(), CHECK_IN, CHECK_OUT,
+                ReservationStatus.CHECKED_IN, 200.00);
+        reservationRepository.seed(otherStay);
+        roomRepository.getById(101).orElseThrow().setStatus(RoomStatus.OCCUPIED);
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class, () -> stayService.checkIn(1));
+
+        assertTrue(exception.getMessage().contains("reservation #2"));
+        assertEquals(ReservationStatus.CONFIRMED,
+                reservationRepository.getById(1).orElseThrow().getStatus());
+        assertEquals(ReservationStatus.CHECKED_IN,
+                reservationRepository.getById(2).orElseThrow().getStatus());
+        assertEquals(0, reservationRepository.updateCount);
+        assertEquals(0, roomRepository.updateCount);
+    }
+
+    @Test
+    void checkInRejectsAnotherActiveStayEvenWhenRoomStatusIsAvailable() {
+        Reservation otherStay = new Reservation(
+                2, anotherCustomer(), reservation.getRoom(), CHECK_IN, CHECK_OUT,
+                ReservationStatus.CHECKED_IN, 200.00);
+        reservationRepository.seed(otherStay);
 
         assertThrows(InvalidOperationException.class, () -> stayService.checkIn(1));
 
         assertEquals(ReservationStatus.CONFIRMED,
                 reservationRepository.getById(1).orElseThrow().getStatus());
-        assertEquals(RoomStatus.OCCUPIED,
+        assertEquals(RoomStatus.AVAILABLE,
                 roomRepository.getById(101).orElseThrow().getStatus());
         assertEquals(0, reservationRepository.updateCount);
         assertEquals(0, roomRepository.updateCount);
@@ -135,12 +182,47 @@ class StayServiceTest {
     void checkOutPreservesMaintenanceStatus() {
         reservation.setStatus(ReservationStatus.CHECKED_IN);
         roomRepository.getById(101).orElseThrow().setStatus(RoomStatus.MAINTENANCE);
+        paymentRepository.add(new CashPayment(
+                1, 1, 200.00, LocalDateTime.of(2026, 12, 12, 11, 0)));
 
         stayService.checkOut(1);
 
         assertEquals(ReservationStatus.CHECKED_OUT,
                 reservationRepository.getById(1).orElseThrow().getStatus());
         assertEquals(RoomStatus.MAINTENANCE,
+                roomRepository.getById(101).orElseThrow().getStatus());
+    }
+
+    @Test
+    void checkOutRejectsReservationsWithAnOutstandingBalance() {
+        reservation.setStatus(ReservationStatus.CHECKED_IN);
+        roomRepository.getById(101).orElseThrow().setStatus(RoomStatus.OCCUPIED);
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class, () -> stayService.checkOut(1));
+
+        assertTrue(exception.getMessage().contains("outstanding balance"));
+        assertEquals(ReservationStatus.CHECKED_IN,
+                reservationRepository.getById(1).orElseThrow().getStatus());
+        assertEquals(RoomStatus.OCCUPIED,
+                roomRepository.getById(101).orElseThrow().getStatus());
+        assertEquals(0, reservationRepository.updateCount);
+        assertEquals(0, roomRepository.updateCount);
+    }
+
+    @Test
+    void checkOutAcceptsPaymentsCoveringFinalBillWithServiceOrders() {
+        reservation.setStatus(ReservationStatus.CHECKED_IN);
+        roomRepository.getById(101).orElseThrow().setStatus(RoomStatus.OCCUPIED);
+        serviceOrderRepository.add(new ServiceOrder(1, "FOOD", "Breakfast", 1, 25.00));
+        paymentRepository.add(new CashPayment(
+                1, 1, 225.00, LocalDateTime.of(2026, 12, 12, 11, 0)));
+
+        stayService.checkOut(1);
+
+        assertEquals(ReservationStatus.CHECKED_OUT,
+                reservationRepository.getById(1).orElseThrow().getStatus());
+        assertEquals(RoomStatus.AVAILABLE,
                 roomRepository.getById(101).orElseThrow().getStatus());
     }
 
@@ -266,6 +348,8 @@ class StayServiceTest {
         reservation.setStayDates(LocalDate.of(2020, 1, 1), LocalDate.of(2020, 1, 3));
 
         stayService.checkIn(1);
+        paymentRepository.add(new CashPayment(
+                1, 1, 200.00, LocalDateTime.of(2020, 1, 3, 11, 0)));
         stayService.checkOut(1);
 
         assertEquals(ReservationStatus.CHECKED_OUT,

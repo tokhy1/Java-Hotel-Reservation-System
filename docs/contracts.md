@@ -446,11 +446,13 @@ constructor above requires approval because other features compile against it.
 - Creating a reservation sets status `CONFIRMED` and stores
   `room.calculatePrice(nights)` in `totalPrice`.
 - Cancellation is allowed only from `CONFIRMED`; it sets `CANCELLED`.
-- Check-in is allowed only from `CONFIRMED` and requires the room to be
-  `AVAILABLE`; it sets `CHECKED_IN` and the room to `OCCUPIED`.
-- Check-out is allowed only from `CHECKED_IN`; it sets `CHECKED_OUT` and the
-  room to `AVAILABLE`, except that a room in `MAINTENANCE` stays in
-  `MAINTENANCE`.
+- Check-in is allowed only from `CONFIRMED`, requires the room not to be in
+  `MAINTENANCE`, and rejects a room that another reservation is actively using.
+  A stale `OCCUPIED` flag with no active checked-in stay is repaired; check-in
+  sets `CHECKED_IN` and the room to `OCCUPIED`.
+- Check-out is allowed only from `CHECKED_IN` and requires the final bill to be
+  fully paid; it sets `CHECKED_OUT` and the room to `AVAILABLE`, except that a
+  room in `MAINTENANCE` stays in `MAINTENANCE`.
 - A checked-in reservation can change only its customer. Its room and stay
   dates are locked, and the stored room charge is preserved.
 - A checked-in room cannot be changed to `AVAILABLE` or `MAINTENANCE` while the

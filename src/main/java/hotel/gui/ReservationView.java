@@ -584,8 +584,9 @@ public class ReservationView extends VBox {
             @Override
             public String toString(Room room) {
                 return room == null ? "" : String.format(
-                        "Room #%d - %s (Base $%.2f/night)",
-                        room.getRoomNumber(), room.getType(), room.getPricePerNight());
+                        "Room #%d - %s (Base $%.2f/night, currently %s)",
+                        room.getRoomNumber(), room.getType(),
+                        room.getPricePerNight(), room.getStatus());
             }
 
             @Override

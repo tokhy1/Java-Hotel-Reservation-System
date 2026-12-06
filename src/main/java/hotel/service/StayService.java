@@ -12,23 +12,26 @@ import hotel.model.enums.Permission;
 import hotel.model.enums.ReservationStatus;
 import hotel.model.enums.RoomStatus;
 import hotel.repository.Repository;
+import hotel.util.DateUtil;
 import hotel.util.Validator;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Check-in, check-out, and final-bill rules for reservations.
  *
  * <p>Check-in is allowed only from {@code CONFIRMED} and marks the room
- * {@code OCCUPIED}. Check-out is allowed only from {@code CHECKED_IN} and
- * marks the room {@code AVAILABLE}. Both mutations require
- * {@link Permission#CHECK_IN_OUT}; the final bill is readable by any
- * authenticated user.</p>
+ * {@code OCCUPIED}. Check-out is allowed only from {@code CHECKED_IN}, requires
+ * the final bill to be fully paid, and marks the room {@code AVAILABLE}. Both
+ * mutations require {@link Permission#CHECK_IN_OUT}; the final bill is readable
+ * by any authenticated user.</p>
  */
 public class StayService {
 
     private final Repository<Reservation> reservationRepository;
     private final Repository<Room> roomRepository;
+    private final Repository<Payment> paymentRepository;
     private final Repository<ServiceOrder> serviceOrderRepository;
 
     /**
@@ -47,8 +50,8 @@ public class StayService {
                 reservationRepository, "Reservation repository is required.");
         this.roomRepository = Objects.requireNonNull(
                 roomRepository, "Room repository is required.");
-        // Required by the approved constructor; payment status is handled by PaymentService.
-        Objects.requireNonNull(paymentRepository, "Payment repository is required.");
+        this.paymentRepository = Objects.requireNonNull(
+                paymentRepository, "Payment repository is required.");
         this.serviceOrderRepository = Objects.requireNonNull(
                 serviceOrderRepository, "Service order repository is required.");
     }
@@ -58,8 +61,9 @@ public class StayService {
      *
      * @param reservationId identifier of the reservation to check in
      * @throws RecordNotFoundException   when the reservation or its room does not exist
-     * @throws InvalidOperationException when the reservation is not {@code CONFIRMED}
-     *                                   or the room is not {@code AVAILABLE}
+     * @throws InvalidOperationException when the reservation is not {@code CONFIRMED},
+     *                                   the room is in maintenance, or another
+     *                                   reservation is already checked in there
      */
     public void checkIn(int reservationId) {
         AuthorizationService.check(Permission.CHECK_IN_OUT);
@@ -73,11 +77,23 @@ public class StayService {
         }
 
         Room room = requireRoom(reservation.getRoomNumber());
-        if (room.getStatus() != RoomStatus.AVAILABLE) {
+        if (room.getStatus() == RoomStatus.MAINTENANCE) {
             throw new InvalidOperationException(
                     "Room #" + room.getRoomNumber()
-                            + " cannot be checked in because its status is "
-                            + room.getStatus() + ".");
+                            + " cannot be checked in because it is in maintenance.");
+        }
+
+        // A room may keep a stale OCCUPIED flag after manual edits or old data.
+        // Only an actual checked-in reservation makes the room truly unavailable.
+        Optional<Reservation> activeStay =
+                findActiveStay(room.getRoomNumber(), reservationId);
+        if (activeStay.isPresent()) {
+            Reservation occupying = activeStay.get();
+            throw new InvalidOperationException(String.format(
+                    "Room #%d is currently occupied by reservation #%d until %s. "
+                            + "Check that guest out before checking in reservation #%d.",
+                    room.getRoomNumber(), occupying.getId(),
+                    DateUtil.formatDate(occupying.getCheckOut()), reservationId));
         }
         room.setStatus(RoomStatus.OCCUPIED);
         roomRepository.update(room);
@@ -94,6 +110,7 @@ public class StayService {
      * @param reservationId identifier of the reservation to check out
      * @throws RecordNotFoundException   when the reservation or its room does not exist
      * @throws InvalidOperationException when the reservation is not {@code CHECKED_IN}
+     *                                   or its final bill is not fully paid
      */
     public void checkOut(int reservationId) {
         AuthorizationService.check(Permission.CHECK_IN_OUT);
@@ -107,6 +124,15 @@ public class StayService {
         }
 
         Room room = requireRoom(reservation.getRoomNumber());
+
+        double outstandingBalance = calculateBalance(reservation);
+        if (outstandingBalance > 0.0) {
+            throw new InvalidOperationException(String.format(
+                    "Cannot check out reservation #%d because the outstanding balance is $%.2f. "
+                            + "Record the remaining payment before check-out.",
+                    reservationId, outstandingBalance));
+        }
+
         // A room placed under maintenance during the stay stays out of service
         // after checkout until an administrator releases it.
         if (room.getStatus() != RoomStatus.MAINTENANCE) {
@@ -133,14 +159,38 @@ public class StayService {
         Session.requireCurrentUser();
         Validator.requirePositive(reservationId, "Reservation id");
 
-        Reservation reservation = requireReservation(reservationId);
+        return calculateFinalBill(requireReservation(reservationId));
+    }
+
+    private double calculateFinalBill(Reservation reservation) {
         double serviceTotal = 0.0;
         for (ServiceOrder order : serviceOrderRepository.getAll()) {
-            if (order.getReservationId() == reservationId) {
+            if (order.getReservationId() == reservation.getId()) {
                 serviceTotal += order.getCharge();
             }
         }
         return roundMoney(reservation.getTotalPrice() + serviceTotal);
+    }
+
+    private double calculateBalance(Reservation reservation) {
+        double totalPaid = 0.0;
+        for (Payment payment : paymentRepository.getAll()) {
+            if (payment.getReservationId() == reservation.getId()) {
+                totalPaid += payment.getAmount();
+            }
+        }
+        return Math.max(0.0, roundMoney(calculateFinalBill(reservation) - totalPaid));
+    }
+
+    private Optional<Reservation> findActiveStay(int roomNumber, int excludedReservationId) {
+        for (Reservation other : reservationRepository.getAll()) {
+            if (other.getRoomNumber() == roomNumber
+                    && other.getId() != excludedReservationId
+                    && other.getStatus() == ReservationStatus.CHECKED_IN) {
+                return Optional.of(other);
+            }
+        }
+        return Optional.empty();
     }
 
     private Reservation requireReservation(int reservationId) {
