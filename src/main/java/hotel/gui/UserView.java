@@ -1,6 +1,7 @@
 package hotel.gui;
 
 import hotel.auth.AuthorizationService;
+import hotel.auth.Session;
 import hotel.exception.DuplicateRecordException;
 import hotel.exception.InvalidInputException;
 import hotel.exception.InvalidOperationException;
@@ -287,6 +288,9 @@ public class UserView extends VBox {
         }
 
         boolean isEdit = existingUser != null;
+        boolean editingSelf = isEdit
+                && Session.getCurrentUser() != null
+                && Session.getCurrentUser().getId() == existingUser.getId();
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle(isEdit ? "Edit Staff Account" : "Add Staff Account");
         dialog.setHeaderText(isEdit
@@ -319,6 +323,7 @@ public class UserView extends VBox {
                 FXCollections.observableArrayList(Role.ADMIN, Role.RECEPTIONIST));
         roleCombo.setValue(isEdit ? existingUser.getRole() : Role.RECEPTIONIST);
         roleCombo.setMaxWidth(Double.MAX_VALUE);
+        roleCombo.setDisable(editingSelf);
 
         PasswordField passwordField = new PasswordField();
         passwordField.setPromptText("Minimum 6 characters");
@@ -338,6 +343,12 @@ public class UserView extends VBox {
 
         grid.add(new Label("Role:"), 0, row);
         grid.add(roleCombo, 1, row++);
+
+        if (editingSelf) {
+            Label roleNote = new Label("You cannot change your own role.");
+            roleNote.getStyleClass().add("app-note");
+            grid.add(roleNote, 1, row++);
+        }
 
         if (!isEdit) {
             grid.add(new Label("Password:"), 0, row);

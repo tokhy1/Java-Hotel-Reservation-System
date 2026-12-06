@@ -538,21 +538,33 @@ public class CheckInOutView extends VBox {
 
         double roomCharge = reservation.getTotalPrice();
         double finalBill;
+        double balance;
         try {
             finalBill = stayService.calculateFinalBill(reservation.getId());
+            balance = paymentService.getBalance(reservation.getId());
         } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
             AlertHelper.showErrorNeo("Bill Calculation Failed", exception.getMessage());
             return;
         }
         double extraServices = Math.max(0.0, Math.round((finalBill - roomCharge) * 100.0) / 100.0);
 
+        if (balance > 0.0) {
+            AlertHelper.showWarningNeo(
+                    "Outstanding Balance",
+                    String.format("Reservation #%d still has an outstanding balance of $%.2f.%n%n"
+                                    + "Record the remaining payment before checking out.",
+                            reservation.getId(), balance));
+            return;
+        }
+
         String message = String.format(
                 "Check out guest for Reservation #%d?%n%n"
                         + "Guest: %s%nRoom: #%d%nCheck-in: %s%nCheck-out: %s%n%n"
-                        + "Informational Bill Breakdown:%n"
+                        + "Final Bill Breakdown:%n"
                         + "  Room Charge: $%.2f%n"
                         + "  Extra Services: $%.2f%n"
-                        + "  Final Bill: $%.2f",
+                        + "  Final Bill: $%.2f%n"
+                        + "  Remaining Balance: $%.2f",
                 reservation.getId(),
                 reservation.getCustomer().getName(),
                 reservation.getRoomNumber(),
@@ -560,7 +572,8 @@ public class CheckInOutView extends VBox {
                 DateUtil.formatDate(reservation.getCheckOut()),
                 roomCharge,
                 extraServices,
-                finalBill);
+                finalBill,
+                balance);
 
         if (!AlertHelper.confirmNeo("Confirm Check-out", message)) {
             return;

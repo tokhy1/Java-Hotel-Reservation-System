@@ -514,6 +514,7 @@ public class ReservationView extends VBox {
                     "Reservations with status " + existing.getStatus() + " cannot be updated.");
             return;
         }
+        boolean checkedIn = isEdit && existing.getStatus() == ReservationStatus.CHECKED_IN;
 
         List<Customer> customers;
         List<Room> allRooms;
@@ -528,7 +529,10 @@ public class ReservationView extends VBox {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle(isEdit ? "Edit Reservation #" + existing.getId() : "New Reservation");
         dialog.setHeaderText(isEdit
-                ? "Update customer, room, or stay dates (Status: " + existing.getStatus() + ")"
+                ? (checkedIn
+                        ? "Update customer details (room and stay dates are locked after check-in)"
+                        : "Update customer, room, or stay dates (Status: "
+                                + existing.getStatus() + ")")
                 : "Create a new hotel reservation");
 
         ButtonType saveButtonType = new ButtonType(
@@ -566,19 +570,23 @@ public class ReservationView extends VBox {
 
         DatePicker checkInPicker = new DatePicker(isEdit ? existing.getCheckIn() : LocalDate.now());
         checkInPicker.setPrefWidth(300);
+        checkInPicker.setDisable(checkedIn);
 
         DatePicker checkOutPicker = new DatePicker(
                 isEdit ? existing.getCheckOut() : LocalDate.now().plusDays(1));
         checkOutPicker.setPrefWidth(300);
+        checkOutPicker.setDisable(checkedIn);
 
         ComboBox<Room> roomCombo = new ComboBox<>();
         roomCombo.setPrefWidth(300);
+        roomCombo.setDisable(checkedIn);
         roomCombo.setConverter(new StringConverter<>() {
             @Override
             public String toString(Room room) {
                 return room == null ? "" : String.format(
-                        "Room #%d - %s (Base $%.2f/night)",
-                        room.getRoomNumber(), room.getType(), room.getPricePerNight());
+                        "Room #%d - %s (Base $%.2f/night, currently %s)",
+                        room.getRoomNumber(), room.getType(),
+                        room.getPricePerNight(), room.getStatus());
             }
 
             @Override
@@ -620,18 +628,25 @@ public class ReservationView extends VBox {
 
             try {
                 if (isEdit) {
-                    List<Room> candidateRooms = allRooms.stream()
-                            .filter(r -> r.getStatus() != RoomStatus.MAINTENANCE
-                                    || r.getRoomNumber() == existing.getRoomNumber())
-                            .toList();
+                    List<Room> candidateRooms = checkedIn
+                            ? (existing.getRoom() == null
+                                    ? List.of()
+                                    : List.of(existing.getRoom()))
+                            : allRooms.stream()
+                                    .filter(r -> r.getStatus() != RoomStatus.MAINTENANCE
+                                            || r.getRoomNumber() == existing.getRoomNumber())
+                                    .toList();
                     roomCombo.getItems().setAll(candidateRooms);
                     Room match = previousRoom != null ? previousRoom : existing.getRoom();
-                    candidateRooms.stream()
-                            .filter(r -> r.getRoomNumber() == match.getRoomNumber())
-                            .findFirst()
-                            .ifPresent(roomCombo::setValue);
-                    availabilityLabel.setText(
-                            "Availability for reservation #" + existing.getId()
+                    if (match != null) {
+                        candidateRooms.stream()
+                                .filter(r -> r.getRoomNumber() == match.getRoomNumber())
+                                .findFirst()
+                                .ifPresent(roomCombo::setValue);
+                    }
+                    availabilityLabel.setText(checkedIn
+                            ? "Room and stay dates are locked after check-in."
+                            : "Availability for reservation #" + existing.getId()
                                     + " is verified by ReservationService on save.");
                 } else {
                     List<Room> available = roomService.getAvailableRooms(checkIn, checkOut);

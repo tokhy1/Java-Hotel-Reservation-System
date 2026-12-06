@@ -34,6 +34,10 @@ class JdbcReservationRepositoryTest {
 
     private String previousDbPath;
     private JdbcReservationRepository repository;
+    private Customer customer1;
+    private Customer customer2;
+    private Room single102;
+    private Room suite301;
 
     @BeforeEach
     void setUp() {
@@ -41,6 +45,20 @@ class JdbcReservationRepositoryTest {
         System.setProperty("hotel.db.path",
                 tempDirectory.resolve("reservations-test.db").toString());
         repository = new JdbcReservationRepository();
+
+        JdbcCustomerRepository customerRepository = new JdbcCustomerRepository();
+        customer1 = new Customer(0, "Alice Hassan", "01000000001",
+                "alice@example.com", "A1234567", "Cairo");
+        customer2 = new Customer(0, "Omar Ali", "01000000002",
+                "omar@example.com", "B7654321", "Giza");
+        customerRepository.add(customer1);
+        customerRepository.add(customer2);
+
+        JdbcRoomRepository roomRepository = new JdbcRoomRepository();
+        single102 = new SingleRoom(102, 1, 80.00, RoomStatus.AVAILABLE);
+        suite301 = new Suite(301, 3, 200.00, RoomStatus.AVAILABLE);
+        roomRepository.add(single102);
+        roomRepository.add(suite301);
     }
 
     @AfterEach
@@ -54,10 +72,8 @@ class JdbcReservationRepositoryTest {
 
     @Test
     void addsAndReadsReservationWithJoinedCustomerAndRoom() {
-        Customer customer = seededCustomer1();
-        Room room = seededSuite301();
         Reservation reservation = new Reservation(
-                customer, room,
+                customer1, suite301,
                 LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 23));
 
         repository.add(reservation);
@@ -66,7 +82,7 @@ class JdbcReservationRepositoryTest {
         Optional<Reservation> loaded = repository.getById(reservation.getId());
         assertTrue(loaded.isPresent());
         Reservation found = loaded.get();
-        assertEquals(1, found.getCustomerId());
+        assertEquals(customer1.getId(), found.getCustomerId());
         assertEquals("Alice Hassan", found.getCustomer().getName());
         assertEquals(301, found.getRoomNumber());
         assertInstanceOf(Suite.class, found.getRoom());
@@ -78,21 +94,31 @@ class JdbcReservationRepositoryTest {
     }
 
     @Test
-    void getAllReturnsSeededAndInsertedReservationsOrderedById() {
-        Reservation added = new Reservation(
-                seededCustomer2(), seededSingle102(),
+    void getAllReturnsInsertedReservationsOrderedById() {
+        Room double201 = new DoubleRoom(201, 2, 120.00, RoomStatus.AVAILABLE);
+        new JdbcRoomRepository().add(double201);
+
+        Reservation first = new Reservation(
+                customer1, single102,
+                LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22));
+        Reservation second = new Reservation(
+                customer2, double201,
+                LocalDate.of(2026, 12, 23), LocalDate.of(2026, 12, 25));
+        Reservation third = new Reservation(
+                customer2, single102,
                 LocalDate.of(2026, 12, 25), LocalDate.of(2026, 12, 27));
-        repository.add(added);
+        repository.add(first);
+        repository.add(second);
+        repository.add(third);
 
         List<Reservation> all = repository.getAll();
 
-        // Schema seeds 2 reservations (ids 1 and 2) plus the inserted one.
         assertEquals(3, all.size());
-        assertEquals(1, all.get(0).getId());
+        assertEquals(first.getId(), all.get(0).getId());
         assertInstanceOf(SingleRoom.class, all.get(0).getRoom());
-        assertEquals(2, all.get(1).getId());
+        assertEquals(second.getId(), all.get(1).getId());
         assertInstanceOf(DoubleRoom.class, all.get(1).getRoom());
-        assertEquals(added.getId(), all.get(2).getId());
+        assertEquals(third.getId(), all.get(2).getId());
     }
 
     @Test
@@ -105,19 +131,19 @@ class JdbcReservationRepositoryTest {
     @Test
     void updatesExistingReservation() {
         Reservation reservation = new Reservation(
-                seededCustomer1(), seededSingle102(),
+                customer1, single102,
                 LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22));
         repository.add(reservation);
 
-        reservation.setCustomer(seededCustomer2());
-        reservation.setRoom(seededSuite301());
+        reservation.setCustomer(customer2);
+        reservation.setRoom(suite301);
         reservation.setStayDates(LocalDate.of(2027, 1, 5), LocalDate.of(2027, 1, 8));
         reservation.setStatus(ReservationStatus.CANCELLED);
         reservation.setTotalPrice(900.00);
         repository.update(reservation);
 
         Reservation reloaded = repository.getById(reservation.getId()).orElseThrow();
-        assertEquals(2, reloaded.getCustomerId());
+        assertEquals(customer2.getId(), reloaded.getCustomerId());
         assertEquals(301, reloaded.getRoomNumber());
         assertEquals(LocalDate.of(2027, 1, 5), reloaded.getCheckIn());
         assertEquals(LocalDate.of(2027, 1, 8), reloaded.getCheckOut());
@@ -128,7 +154,7 @@ class JdbcReservationRepositoryTest {
     @Test
     void updateMissingReservationThrowsRecordNotFoundException() {
         Reservation missing = new Reservation(
-                9999, seededCustomer1(), seededSingle102(),
+                9999, customer1, single102,
                 LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22),
                 ReservationStatus.CONFIRMED, 160.00);
 
@@ -138,7 +164,7 @@ class JdbcReservationRepositoryTest {
     @Test
     void deletesReservationById() {
         Reservation reservation = new Reservation(
-                seededCustomer1(), seededSingle102(),
+                customer1, single102,
                 LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22));
         repository.add(reservation);
 
@@ -157,7 +183,7 @@ class JdbcReservationRepositoryTest {
         Customer missingCustomer = new Customer(
                 9999, "Ghost Guest", "01000009999", "ghost@example.com", "Z99999", "Nowhere");
         Reservation invalid = new Reservation(
-                missingCustomer, seededSingle102(),
+                missingCustomer, single102,
                 LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22));
 
         assertThrows(StorageException.class, () -> repository.add(invalid));
@@ -167,23 +193,5 @@ class JdbcReservationRepositoryTest {
     void rejectsNullInputs() {
         assertThrows(InvalidInputException.class, () -> repository.add(null));
         assertThrows(InvalidInputException.class, () -> repository.update(null));
-    }
-
-    private static Customer seededCustomer1() {
-        return new Customer(1, "Alice Hassan", "01000000001",
-                "alice@example.com", "A1234567", "Cairo");
-    }
-
-    private static Customer seededCustomer2() {
-        return new Customer(2, "Omar Ali", "01000000002",
-                "omar@example.com", "B7654321", "Giza");
-    }
-
-    private static Room seededSingle102() {
-        return new SingleRoom(102, 1, 80.00, RoomStatus.AVAILABLE);
-    }
-
-    private static Room seededSuite301() {
-        return new Suite(301, 3, 200.00, RoomStatus.AVAILABLE);
     }
 }

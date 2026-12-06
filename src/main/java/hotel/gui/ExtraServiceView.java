@@ -2,6 +2,7 @@ package hotel.gui;
 
 import hotel.auth.AuthorizationService;
 import hotel.exception.InvalidInputException;
+import hotel.exception.InvalidOperationException;
 import hotel.exception.RecordNotFoundException;
 import hotel.exception.StorageException;
 import hotel.exception.UnauthorizedException;
@@ -11,6 +12,7 @@ import hotel.model.LaundryService;
 import hotel.model.Reservation;
 import hotel.model.ServiceOrder;
 import hotel.model.enums.Permission;
+import hotel.model.enums.ReservationStatus;
 import hotel.service.ReservationService;
 import hotel.service.ServiceOrderService;
 import hotel.util.DateUtil;
@@ -334,9 +336,25 @@ public class ExtraServiceView extends VBox {
     }
 
     private void configureSelectionBindings() {
-        var noSelection = orderTable.getSelectionModel().selectedItemProperty().isNull();
-        updateQtyButton.disableProperty().bind(noSelection);
-        removeButton.disableProperty().bind(noSelection);
+        updateQtyButton.setDisable(true);
+        removeButton.setDisable(true);
+        orderTable.getSelectionModel().selectedItemProperty().addListener(
+                (obs, oldOrder, newOrder) -> updateActionButtons());
+        reservationCombo.valueProperty().addListener(
+                (obs, oldReservation, newReservation) -> updateActionButtons());
+    }
+
+    private void updateActionButtons() {
+        boolean activeReservation = isActive(reservationCombo.getValue());
+        boolean noOrderSelected = orderTable.getSelectionModel().getSelectedItem() == null;
+        updateQtyButton.setDisable(!activeReservation || noOrderSelected);
+        removeButton.setDisable(!activeReservation || noOrderSelected);
+    }
+
+    private static boolean isActive(Reservation reservation) {
+        return reservation != null
+                && (reservation.getStatus() == ReservationStatus.CONFIRMED
+                        || reservation.getStatus() == ReservationStatus.CHECKED_IN);
     }
 
     private void loadReservations() {
@@ -378,17 +396,22 @@ public class ExtraServiceView extends VBox {
             masterOrders.clear();
             reservationInfoLabel.setText("Select a reservation to view orders.");
             resetSummaryBadges();
+            updateActionButtons();
             return;
         }
 
-        reservationInfoLabel.setText(String.format(
+        String info = String.format(
                 "Reservation #%d | Customer: %s | Room #%d | Stay: %s to %s | Status: %s",
                 selected.getId(),
                 selected.getCustomer().getName(),
                 selected.getRoomNumber(),
                 DateUtil.formatDate(selected.getCheckIn()),
                 DateUtil.formatDate(selected.getCheckOut()),
-                selected.getStatus()));
+                selected.getStatus());
+        if (!isActive(selected)) {
+            info += " | Read-only: service orders cannot be changed for this status.";
+        }
+        reservationInfoLabel.setText(info);
 
         try {
             List<ServiceOrder> orders = serviceOrderService.getOrdersByReservation(selected.getId());
@@ -399,6 +422,7 @@ public class ExtraServiceView extends VBox {
         } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
             AlertHelper.showErrorNeo("Load Orders Failed", exception.getMessage());
         }
+        updateActionButtons();
     }
 
     private void updateSummaryBadges(List<ServiceOrder> orders, double serviceTotal) {
@@ -432,13 +456,17 @@ public class ExtraServiceView extends VBox {
 
         List<Reservation> reservations;
         try {
-            reservations = reservationService.getAllReservations();
+            reservations = reservationService.getAllReservations().stream()
+                    .filter(ExtraServiceView::isActive)
+                    .toList();
         } catch (UnauthorizedException | StorageException exception) {
             AlertHelper.showErrorNeo("Load Failed", exception.getMessage());
             return;
         }
         if (reservations.isEmpty()) {
-            AlertHelper.showWarningNeo("No Reservations", "Create a reservation before adding services.");
+            AlertHelper.showWarningNeo(
+                    "No Active Reservations",
+                    "Service orders can only be added to confirmed or checked-in reservations.");
             return;
         }
 
@@ -458,14 +486,13 @@ public class ExtraServiceView extends VBox {
                 FXCollections.observableArrayList(reservations));
         dialogReservationCombo.setPrefWidth(320);
         dialogReservationCombo.setConverter(reservationConverter());
-        if (reservationCombo.getValue() != null) {
-            reservations.stream()
-                    .filter(r -> r.getId() == reservationCombo.getValue().getId())
-                    .findFirst()
-                    .ifPresent(dialogReservationCombo::setValue);
-        } else {
-            dialogReservationCombo.setValue(reservations.get(0));
-        }
+        Reservation previous = reservationCombo.getValue();
+        reservations.stream()
+                .filter(r -> previous != null && r.getId() == previous.getId())
+                .findFirst()
+                .ifPresentOrElse(
+                        dialogReservationCombo::setValue,
+                        () -> dialogReservationCombo.setValue(reservations.get(0)));
 
         ComboBox<String> serviceTypeCombo = new ComboBox<>(
                 FXCollections.observableArrayList(FoodService.TYPE, LaundryService.TYPE));
@@ -543,7 +570,8 @@ public class ExtraServiceView extends VBox {
                         String.format("Added %s (%d x %s) to reservation #%d.",
                                 serviceType, quantity, itemName, targetReservation.getId()));
             } catch (InvalidInputException | RecordNotFoundException
-                     | UnauthorizedException | StorageException exception) {
+                     | InvalidOperationException | UnauthorizedException
+                     | StorageException exception) {
                 AlertHelper.showErrorNeo("Add Order Failed", exception.getMessage());
                 event.consume();
             }
@@ -560,6 +588,12 @@ public class ExtraServiceView extends VBox {
         ServiceOrder selected = orderTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             AlertHelper.showWarningNeo("No Order Selected", "Please select a service order first.");
+            return;
+        }
+        if (!isActive(reservationCombo.getValue())) {
+            AlertHelper.showWarningNeo(
+                    "Read-Only Reservation",
+                    "Service orders cannot be changed for a cancelled or checked-out reservation.");
             return;
         }
 
@@ -597,7 +631,8 @@ public class ExtraServiceView extends VBox {
                 AlertHelper.showInfoNeo("Quantity Updated",
                         "Order #" + selected.getId() + " quantity updated to " + newQuantity + ".");
             } catch (InvalidInputException | RecordNotFoundException
-                     | UnauthorizedException | StorageException exception) {
+                     | InvalidOperationException | UnauthorizedException
+                     | StorageException exception) {
                 AlertHelper.showErrorNeo("Update Failed", exception.getMessage());
                 event.consume();
             }
@@ -614,6 +649,12 @@ public class ExtraServiceView extends VBox {
         ServiceOrder selected = orderTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             AlertHelper.showWarningNeo("No Order Selected", "Please select a service order first.");
+            return;
+        }
+        if (!isActive(reservationCombo.getValue())) {
+            AlertHelper.showWarningNeo(
+                    "Read-Only Reservation",
+                    "Service orders cannot be changed for a cancelled or checked-out reservation.");
             return;
         }
 
@@ -634,7 +675,8 @@ public class ExtraServiceView extends VBox {
             AlertHelper.showInfoNeo("Order Removed",
                     "Removed '" + selected.getItemName() + "' from reservation #"
                             + selected.getReservationId() + ".");
-        } catch (RecordNotFoundException | UnauthorizedException | StorageException exception) {
+        } catch (RecordNotFoundException | InvalidOperationException
+                 | UnauthorizedException | StorageException exception) {
             AlertHelper.showErrorNeo("Remove Failed", exception.getMessage());
         }
     }

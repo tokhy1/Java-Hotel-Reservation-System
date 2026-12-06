@@ -2,6 +2,7 @@ package hotel.service;
 
 import hotel.auth.AuthorizationService;
 import hotel.auth.Session;
+import hotel.exception.InvalidOperationException;
 import hotel.exception.RecordNotFoundException;
 import hotel.exception.StorageException;
 import hotel.model.ExtraService;
@@ -10,6 +11,7 @@ import hotel.model.LaundryService;
 import hotel.model.Reservation;
 import hotel.model.ServiceOrder;
 import hotel.model.enums.Permission;
+import hotel.model.enums.ReservationStatus;
 import hotel.repository.Repository;
 import hotel.util.Validator;
 
@@ -50,6 +52,8 @@ public class ServiceOrderService {
      * @param service       food or laundry pricing model
      * @param itemName      ordered item
      * @param quantity      positive quantity
+     * @throws InvalidOperationException when the reservation is not confirmed or
+     *                                   checked in
      */
     public void addOrder(int reservationId, ExtraService service,
                          String itemName, int quantity) {
@@ -59,7 +63,7 @@ public class ServiceOrderService {
         String name = Validator.requireNonBlank(itemName, "Item name");
         Validator.requirePositive(quantity, "Quantity");
 
-        requireReservation(reservationId);
+        requireActiveReservation(reservationId);
 
         double charge = service.calculateCharge(quantity);
         ServiceOrder order = new ServiceOrder(
@@ -72,6 +76,8 @@ public class ServiceOrderService {
      *
      * @param orderId  identifier of the order to update
      * @param quantity new positive quantity
+     * @throws InvalidOperationException when the reservation is not confirmed or
+     *                                   checked in
      */
     public void updateQuantity(int orderId, int quantity) {
         AuthorizationService.check(Permission.MANAGE_SERVICE_ORDERS);
@@ -79,6 +85,7 @@ public class ServiceOrderService {
         Validator.requirePositive(quantity, "Quantity");
 
         ServiceOrder order = requireOrder(orderId);
+        requireActiveReservation(order.getReservationId());
         double charge = pricingFor(order).calculateCharge(quantity);
 
         order.setQuantity(quantity);
@@ -90,12 +97,15 @@ public class ServiceOrderService {
      * Removes an existing extra service order.
      *
      * @param orderId identifier of the order to remove
+     * @throws InvalidOperationException when the reservation is not confirmed or
+     *                                   checked in
      */
     public void removeOrder(int orderId) {
         AuthorizationService.check(Permission.MANAGE_SERVICE_ORDERS);
         Validator.requirePositive(orderId, "Order id");
 
-        requireOrder(orderId);
+        ServiceOrder order = requireOrder(orderId);
+        requireActiveReservation(order.getReservationId());
         serviceOrderRepository.delete(orderId);
     }
 
@@ -143,6 +153,18 @@ public class ServiceOrderService {
         return reservationRepository.getById(reservationId)
                 .orElseThrow(() -> new RecordNotFoundException(
                         "Reservation #" + reservationId + " was not found."));
+    }
+
+    private Reservation requireActiveReservation(int reservationId) {
+        Reservation reservation = requireReservation(reservationId);
+        if (reservation.getStatus() != ReservationStatus.CONFIRMED
+                && reservation.getStatus() != ReservationStatus.CHECKED_IN) {
+            throw new InvalidOperationException(
+                    "Service orders can only be changed for confirmed or checked-in "
+                            + "reservations. Reservation #" + reservationId + " is "
+                            + reservation.getStatus() + ".");
+        }
+        return reservation;
     }
 
     private ServiceOrder requireOrder(int orderId) {

@@ -3,7 +3,9 @@ package hotel.repository.jdbc;
 import hotel.exception.InvalidInputException;
 import hotel.exception.RecordNotFoundException;
 import hotel.exception.StorageException;
+import hotel.model.Customer;
 import hotel.model.DoubleRoom;
+import hotel.model.Reservation;
 import hotel.model.Room;
 import hotel.model.SingleRoom;
 import hotel.model.Suite;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -77,12 +80,13 @@ class JdbcRoomRepositoryTest {
     }
 
     @Test
-    void getAllReturnsSeededAndInsertedRoomsOrderedByRoomNumber() {
+    void getAllReturnsInsertedRoomsOrderedByRoomNumber() {
         repository.add(new Suite(401, 4, 300.00, RoomStatus.AVAILABLE));
+        repository.add(new SingleRoom(101, 1, 80.00, RoomStatus.AVAILABLE));
 
         List<Room> rooms = repository.getAll();
 
-        assertEquals(6, rooms.size());
+        assertEquals(2, rooms.size());
         assertEquals(101, rooms.get(0).getRoomNumber());
         assertEquals(401, rooms.get(rooms.size() - 1).getRoomNumber());
     }
@@ -141,7 +145,14 @@ class JdbcRoomRepositoryTest {
 
     @Test
     void deleteReferencedRoomThrowsStorageExceptionDueToForeignKey() {
-        // Schema seeds reservation #1 referencing room 101.
+        Room room = new SingleRoom(101, 1, 80.00, RoomStatus.AVAILABLE);
+        repository.add(room);
+        Customer customer = new Customer(
+                0, "Alice Hassan", "01000000001", "alice@example.com", "A1234567", "Cairo");
+        new JdbcCustomerRepository().add(customer);
+        new JdbcReservationRepository().add(new Reservation(
+                customer, room, LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22)));
+
         assertThrows(StorageException.class, () -> repository.delete(101));
     }
 

@@ -89,8 +89,9 @@ public class ReservationService {
      * @param reservation reservation with updated details
      * @throws RecordNotFoundException   when the reservation, customer, or room
      *                                   does not exist
-     * @throws InvalidOperationException when the reservation is already cancelled
-     *                                   or checked out
+     * @throws InvalidOperationException when the reservation is already cancelled,
+     *                                   checked out, or a checked-in reservation
+     *                                   changes its room or stay dates
      * @throws RoomNotAvailableException when the target room is in maintenance or
      *                                   overlaps another active reservation
      */
@@ -107,16 +108,29 @@ public class ReservationService {
                     "Cannot update a reservation with status " + existing.getStatus() + ".");
         }
 
+        boolean checkedIn = existing.getStatus() == ReservationStatus.CHECKED_IN;
+        if (checkedIn && (reservation.getRoomNumber() != existing.getRoomNumber()
+                || !reservation.getCheckIn().equals(existing.getCheckIn())
+                || !reservation.getCheckOut().equals(existing.getCheckOut()))) {
+            throw new InvalidOperationException(
+                    "Room and stay dates cannot be changed after check-in. "
+                            + "Only customer details may be updated.");
+        }
+
         Customer customer = requireCustomer(reservation.getCustomerId());
         Room room = requireRoom(reservation.getRoomNumber());
-        requireBookableRoom(
-                room, reservation.getCheckIn(), reservation.getCheckOut(), existing.getId());
+        if (!checkedIn) {
+            requireBookableRoom(
+                    room, reservation.getCheckIn(), reservation.getCheckOut(), existing.getId());
+        }
 
         reservation.setCustomer(customer);
         reservation.setRoom(room);
         reservation.setStatus(existing.getStatus());
-        reservation.setTotalPrice(
-                calculateTotal(room, reservation.getCheckIn(), reservation.getCheckOut()));
+        // Keep the agreed room charge while the guest is in-house.
+        reservation.setTotalPrice(checkedIn
+                ? existing.getTotalPrice()
+                : calculateTotal(room, reservation.getCheckIn(), reservation.getCheckOut()));
 
         reservationRepository.update(reservation);
     }

@@ -8,6 +8,7 @@ import hotel.exception.InvalidOperationException;
 import hotel.exception.RecordNotFoundException;
 import hotel.model.User;
 import hotel.model.enums.Permission;
+import hotel.model.enums.Role;
 import hotel.repository.Repository;
 import hotel.util.Validator;
 
@@ -59,22 +60,43 @@ public class UserService {
      * Updates a staff account's profile. Existing credentials are kept when the
      * supplied user object does not carry a hash and salt.
      *
+     * <p>An administrator cannot change their own role, and the last remaining
+     * administrator cannot be demoted. When the logged-in account edits its own
+     * profile, the session is refreshed so permissions and displayed details
+     * stay in sync.</p>
+     *
      * @param user staff account with an existing id
+     * @throws InvalidOperationException when changing the current user's role or
+     *                                   demoting the last administrator
      */
     public void updateUser(User user) {
         AuthorizationService.check(Permission.MANAGE_STAFF);
         User validUser = Validator.requireNotNull(user, "User");
         Validator.requirePositive(validUser.getId(), "User id");
+        User currentUser = Session.requireCurrentUser();
 
         User existing = userRepository.getById(validUser.getId())
                 .orElseThrow(() -> new RecordNotFoundException(
                         "User with id " + validUser.getId() + " was not found."));
+        if (currentUser.getId() == validUser.getId()
+                && existing.getRole() != validUser.getRole()) {
+            throw new InvalidOperationException("You cannot change your own role.");
+        }
+        if (existing.getRole() == Role.ADMIN
+                && validUser.getRole() != Role.ADMIN
+                && countAdmins() <= 1) {
+            throw new InvalidOperationException(
+                    "At least one administrator account must remain.");
+        }
         ensureUsernameAvailable(validUser.getUsername(), validUser.getId());
 
         if (validUser.getPasswordHash().isBlank() || validUser.getSalt().isBlank()) {
             validUser.setCredentials(existing.getPasswordHash(), existing.getSalt());
         }
         userRepository.update(validUser);
+        if (currentUser.getId() == validUser.getId()) {
+            Session.setCurrentUser(validUser);
+        }
     }
 
     /**
@@ -119,9 +141,12 @@ public class UserService {
     }
 
     /**
-     * Deletes a staff account. The logged-in account cannot delete itself.
+     * Deletes a staff account. The logged-in account cannot delete itself, and
+     * the last remaining administrator cannot be deleted.
      *
      * @param userId staff identifier
+     * @throws InvalidOperationException when deleting the current account or the
+     *                                   last administrator
      */
     public void deleteUser(int userId) {
         AuthorizationService.check(Permission.MANAGE_STAFF);
@@ -132,10 +157,20 @@ public class UserService {
             throw new InvalidOperationException("You cannot delete your own account.");
         }
 
-        userRepository.getById(userId)
+        User target = userRepository.getById(userId)
                 .orElseThrow(() -> new RecordNotFoundException(
                         "User with id " + userId + " was not found."));
+        if (target.getRole() == Role.ADMIN && countAdmins() <= 1) {
+            throw new InvalidOperationException(
+                    "Cannot delete the last administrator account.");
+        }
         userRepository.delete(userId);
+    }
+
+    private long countAdmins() {
+        return userRepository.getAll().stream()
+                .filter(user -> user.getRole() == Role.ADMIN)
+                .count();
     }
 
     private void ensureUsernameAvailable(String username, int excludedUserId) {

@@ -2,6 +2,7 @@ package hotel.service;
 
 import hotel.auth.Session;
 import hotel.exception.InvalidInputException;
+import hotel.exception.InvalidOperationException;
 import hotel.exception.RecordNotFoundException;
 import hotel.exception.UnauthorizedException;
 import hotel.model.Customer;
@@ -114,6 +115,43 @@ class ServiceOrderServiceTest {
     }
 
     @Test
+    void addOrderRejectsInactiveReservation() {
+        Reservation reservation = reservationRepository.getById(1).orElseThrow();
+
+        for (ReservationStatus status : List.of(
+                ReservationStatus.CANCELLED, ReservationStatus.CHECKED_OUT)) {
+            reservation.setStatus(status);
+
+            assertThrows(InvalidOperationException.class,
+                    () -> service.addOrder(1, new FoodService(10.00), "Tea", 1));
+        }
+
+        assertTrue(serviceOrderRepository.getAll().isEmpty());
+    }
+
+    @Test
+    void addOrderAllowsCheckedInReservation() {
+        reservationRepository.getById(1).orElseThrow()
+                .setStatus(ReservationStatus.CHECKED_IN);
+
+        service.addOrder(1, new FoodService(10.00), "Tea", 1);
+
+        assertEquals(1, serviceOrderRepository.getAll().size());
+    }
+
+    @Test
+    void updateQuantityRejectsInactiveReservation() {
+        service.addOrder(1, new FoodService(10.00), "Lunch", 2);
+        reservationRepository.getById(1).orElseThrow()
+                .setStatus(ReservationStatus.CANCELLED);
+
+        assertThrows(InvalidOperationException.class, () -> service.updateQuantity(1, 5));
+
+        assertEquals(2, serviceOrderRepository.getById(1).orElseThrow().getQuantity());
+        assertEquals(0, serviceOrderRepository.updateCount);
+    }
+
+    @Test
     void updateQuantityRecalculatesCharge() {
         service.addOrder(1, new FoodService(10.00), "Lunch", 2);
 
@@ -181,6 +219,18 @@ class ServiceOrderServiceTest {
         assertThrows(RecordNotFoundException.class, () -> service.removeOrder(999));
         assertThrows(InvalidInputException.class, () -> service.removeOrder(0));
         assertThrows(InvalidInputException.class, () -> service.removeOrder(-1));
+        assertEquals(0, serviceOrderRepository.deleteCount);
+    }
+
+    @Test
+    void removeOrderRejectsInactiveReservation() {
+        service.addOrder(1, new FoodService(10.00), "Lunch", 1);
+        reservationRepository.getById(1).orElseThrow()
+                .setStatus(ReservationStatus.CHECKED_OUT);
+
+        assertThrows(InvalidOperationException.class, () -> service.removeOrder(1));
+
+        assertTrue(serviceOrderRepository.getById(1).isPresent());
         assertEquals(0, serviceOrderRepository.deleteCount);
     }
 

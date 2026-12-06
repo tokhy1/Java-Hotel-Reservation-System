@@ -69,14 +69,19 @@ public class RoomService {
      * Updates an existing room.
      *
      * @param room room with updated fields
-     * @throws RecordNotFoundException when the room does not exist
+     * @throws RecordNotFoundException   when the room does not exist
+     * @throws InvalidOperationException when a checked-in room is changed to
+     *                                   {@code AVAILABLE} or {@code MAINTENANCE}
      */
     public void updateRoom(Room room) {
         AuthorizationService.check(Permission.MANAGE_ROOMS);
         Validator.requireNotNull(room, "Room");
         Validator.requirePositive(room.getRoomNumber(), "Room number");
 
-        requireRoom(room.getRoomNumber());
+        Room existing = requireRoom(room.getRoomNumber());
+        if (room.getStatus() != existing.getStatus()) {
+            requireNoCheckedInReservation(existing.getRoomNumber(), room.getStatus());
+        }
         roomRepository.update(room);
     }
 
@@ -257,6 +262,21 @@ public class RoomService {
             }
         }
         return Optional.empty();
+    }
+
+    private void requireNoCheckedInReservation(int roomNumber, RoomStatus newStatus) {
+        if (newStatus != RoomStatus.AVAILABLE && newStatus != RoomStatus.MAINTENANCE) {
+            return;
+        }
+        for (Reservation reservation : reservationRepository.getAll()) {
+            if (reservation.getRoomNumber() == roomNumber
+                    && reservation.getStatus() == ReservationStatus.CHECKED_IN) {
+                throw new InvalidOperationException(
+                        "Cannot change room #" + roomNumber + " to " + newStatus
+                                + " while reservation #" + reservation.getId()
+                                + " is checked in.");
+            }
+        }
     }
 
     private static boolean hasOverlappingReservation(int roomNumber,

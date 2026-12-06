@@ -233,6 +233,55 @@ class ReservationServiceTest {
     }
 
     @Test
+    void checkedInReservationRejectsRoomAndDateChanges() {
+        Reservation checkedIn = new Reservation(
+                0, alice, single101,
+                LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 12),
+                ReservationStatus.CHECKED_IN, 200.00);
+        reservationRepository.add(checkedIn);
+
+        Reservation roomChange = new Reservation(
+                checkedIn.getId(), omar, suite301,
+                LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 12),
+                ReservationStatus.CHECKED_IN, 200.00);
+        assertThrows(InvalidOperationException.class,
+                () -> service.updateReservation(roomChange));
+
+        Reservation dateChange = new Reservation(
+                checkedIn.getId(), omar, single101,
+                LocalDate.of(2026, 6, 11), LocalDate.of(2026, 6, 13),
+                ReservationStatus.CHECKED_IN, 200.00);
+        assertThrows(InvalidOperationException.class,
+                () -> service.updateReservation(dateChange));
+
+        Reservation stored = service.getReservation(checkedIn.getId()).orElseThrow();
+        assertEquals(101, stored.getRoomNumber());
+        assertEquals(LocalDate.of(2026, 6, 10), stored.getCheckIn());
+        assertEquals(LocalDate.of(2026, 6, 12), stored.getCheckOut());
+    }
+
+    @Test
+    void checkedInReservationAllowsCustomerOnlyUpdateAndKeepsRoomCharge() {
+        Reservation checkedIn = new Reservation(
+                0, alice, single101,
+                LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 12),
+                ReservationStatus.CHECKED_IN, 150.00);
+        reservationRepository.add(checkedIn);
+
+        Reservation customerChange = new Reservation(
+                checkedIn.getId(), omar, single101,
+                LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 12),
+                ReservationStatus.CHECKED_IN, 150.00);
+        service.updateReservation(customerChange);
+
+        Reservation stored = service.getReservation(checkedIn.getId()).orElseThrow();
+        assertEquals(omar.getId(), stored.getCustomerId());
+        assertEquals(101, stored.getRoomNumber());
+        assertEquals(150.00, stored.getTotalPrice());
+        assertEquals(ReservationStatus.CHECKED_IN, stored.getStatus());
+    }
+
+    @Test
     void updateRejectsOverlapWithAnotherReservationAndMissingOrCancelled() {
         Reservation first = new Reservation(
                 alice, single101,
