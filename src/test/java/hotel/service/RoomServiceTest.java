@@ -259,6 +259,8 @@ class RoomServiceTest {
 
     @Test
     void filtersByTypeAndStatusAndSupportsOverloadedSearch() {
+        roomService.addRoom(new SingleRoom(101, 1, 80.00, RoomStatus.AVAILABLE));
+        roomService.addRoom(new Suite(301, 3, 200.00, RoomStatus.AVAILABLE));
         roomService.addRoom(new Suite(311, 3, 240.00, RoomStatus.MAINTENANCE));
 
         List<Room> suites = roomService.getRoomsByType(RoomType.SUITE);
@@ -299,9 +301,11 @@ class RoomServiceTest {
 
     @Test
     void getAvailableRoomsExcludesMaintenanceAndOverlappingReservations() {
-        Room room101 = roomService.getRoom(101).orElseThrow();
-        Room room102 = roomService.getRoom(102).orElseThrow();
+        Room room101 = new SingleRoom(101, 1, 80.00, RoomStatus.AVAILABLE);
+        Room room102 = new SingleRoom(102, 1, 80.00, RoomStatus.AVAILABLE);
         Room maintenanceRoom = new DoubleRoom(212, 2, 120.00, RoomStatus.MAINTENANCE);
+        roomService.addRoom(room101);
+        roomService.addRoom(room102);
         roomService.addRoom(maintenanceRoom);
 
         Customer customer = new Customer(1, "Alice Hassan", "01000000001",

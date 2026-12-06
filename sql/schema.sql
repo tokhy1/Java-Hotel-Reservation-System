@@ -87,35 +87,3 @@ VALUES
     (1, 'System Administrator', '0000000000', 'admin@hotel.local', 'admin',
      '7085c63043cdaba6840eec3928d8c8bd403d4075d7c3e4b27829710059411132',
      '0123456789abcdef0123456789abcdef', 'ADMIN');
-
--- Demonstration data. Safe to delete the database file to start again.
-INSERT OR IGNORE INTO rooms
-    (room_number, type, floor, price_per_night, status)
-VALUES
-    (101, 'SINGLE', 1, 80.00, 'AVAILABLE'),
-    (102, 'SINGLE', 1, 80.00, 'AVAILABLE'),
-    (201, 'DOUBLE', 2, 120.00, 'OCCUPIED'),
-    (202, 'DOUBLE', 2, 120.00, 'AVAILABLE'),
-    (301, 'SUITE', 3, 200.00, 'AVAILABLE');
-
-INSERT OR IGNORE INTO customers
-    (id, name, phone, email, national_id, address)
-VALUES
-    (1, 'Alice Hassan', '01000000001', 'alice@example.com', 'A1234567', 'Cairo'),
-    (2, 'Omar Ali', '01000000002', 'omar@example.com', 'B7654321', 'Giza');
-
-INSERT OR IGNORE INTO reservations
-    (id, customer_id, room_number, check_in, check_out, status, total_price)
-VALUES
-    (1, 1, 101, date('now'), date('now', '+2 day'), 'CONFIRMED', 160.00),
-    (2, 2, 201, date('now', '-1 day'), date('now', '+1 day'), 'CHECKED_IN', 288.00);
-
-INSERT OR IGNORE INTO payments
-    (id, reservation_id, amount, method, payment_date, card_last4)
-VALUES
-    (1, 1, 160.00, 'CASH', strftime('%Y-%m-%dT%H:%M:%S', 'now'), NULL);
-
-INSERT OR IGNORE INTO service_orders
-    (id, reservation_id, service_type, item_name, quantity, charge)
-VALUES
-    (1, 1, 'FOOD', 'Breakfast', 2, 20.00);

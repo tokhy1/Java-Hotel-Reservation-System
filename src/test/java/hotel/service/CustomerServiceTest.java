@@ -112,9 +112,13 @@ class CustomerServiceTest {
 
     @Test
     void rejectsNationalIdAlreadyStoredInTheDatabase() {
-        // The schema seeds two demonstration customers, one with national ID A1234567.
+        new JdbcCustomerRepository().add(
+                newCustomer("A1234567", "Alice Hassan", "01000000001", "alice@example.com"));
+        CustomerService reloadedService = new CustomerService(
+                new JdbcCustomerRepository(), reservationRepository);
+
         assertThrows(DuplicateRecordException.class,
-                () -> customerService.addCustomer(
+                () -> reloadedService.addCustomer(
                         newCustomer("A1234567", "Ali Hassan", "01000000015", "ali@example.com")));
     }
 
