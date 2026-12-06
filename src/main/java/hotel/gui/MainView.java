@@ -145,9 +145,10 @@ public class MainView extends BorderPane {
                         "Payments",
                         () -> AuthorizationService.hasPermission(Permission.RECORD_PAYMENTS)
                                 || AuthorizationService.hasPermission(Permission.MANAGE_PAYMENTS),
-                        () -> showPlaceholder(
-                                "Payments",
-                                "Cash and card payment recording, balances, and payment history will appear here in PaymentView.")),
+                        () -> showView(new PaymentView(
+                                services.getPaymentService(),
+                                services.getReservationService(),
+                                services.getServiceOrderService()))),
                 new NavItem(
                         "Check-in / Check-out",
                         () -> AuthorizationService.hasPermission(Permission.CHECK_IN_OUT),
@@ -157,9 +158,9 @@ public class MainView extends BorderPane {
                 new NavItem(
                         "Extra Services",
                         () -> AuthorizationService.hasPermission(Permission.MANAGE_SERVICE_ORDERS),
-                        () -> showPlaceholder(
-                                "Extra Services",
-                                "Food and laundry service orders linked to reservations will appear here in ExtraServiceView."))
+                        () -> showView(new ExtraServiceView(
+                                services.getServiceOrderService(),
+                                services.getReservationService())))
         );
 
         Button firstVisibleButton = null;
