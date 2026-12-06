@@ -367,3 +367,119 @@
     -fx-padding: 3px 10px;
     -fx-background-radius: 999px;
 }
+
+/* Room status & statistics badges */
+.stat-badge-available,
+.status-badge-available {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #15803d;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 11px;
+    -fx-background-radius: 999px;
+}
+
+.stat-badge-occupied,
+.status-badge-occupied {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #b91c1c;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 11px;
+    -fx-background-radius: 999px;
+}
+
+.stat-badge-maintenance,
+.status-badge-maintenance {
+    -fx-background-color: #fef3c7;
+    -fx-text-fill: #b45309;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 11px;
+    -fx-background-radius: 999px;
+}
+
+.toggle-button.secondary-button:selected {
+    -fx-background-color: #e0f2fe;
+    -fx-border-color: #0284c7;
+    -fx-text-fill: #0369a1;
+}
+
+/* Reservation status badges and compact table actions */
+.res-badge-confirmed {
+    -fx-background-color: #dbeafe;
+    -fx-text-fill: #1d4ed8;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 11px;
+    -fx-background-radius: 999px;
+}
+
+.res-badge-checked-in {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #15803d;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 11px;
+    -fx-background-radius: 999px;
+}
+
+.res-badge-checked-out {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #475569;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 11px;
+    -fx-background-radius: 999px;
+}
+
+.res-badge-cancelled {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #b91c1c;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 11px;
+    -fx-background-radius: 999px;
+}
+
+.table-action-button {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-text-fill: #1e293b;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 9px;
+    -fx-cursor: hand;
+}
+
+.table-action-button:hover {
+    -fx-background-color: #f1f5f9;
+}
+
+.table-action-button:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}
+
+.table-action-danger {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #fca5a5;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-text-fill: #b91c1c;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 9px;
+    -fx-cursor: hand;
+}
+
+.table-action-danger:hover {
+    -fx-background-color: #fef2f2;
+}
+
+.table-action-danger:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}

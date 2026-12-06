@@ -129,21 +129,18 @@ public class MainView extends BorderPane {
                 new NavItem(
                         "Customers",
                         () -> AuthorizationService.hasPermission(Permission.MANAGE_CUSTOMERS),
-                        () -> showPlaceholder(
-                                "Customers",
-                                "Guest registration, search, and profile management will appear here in CustomerView.")),
+                        () -> showView(new CustomerView(services.getCustomerService()))),
                 new NavItem(
                         "Rooms",
                         () -> Session.getCurrentUser() != null,
-                        () -> showPlaceholder(
-                                "Rooms",
-                                "Room inventory, pricing, status filters, and availability will appear here in RoomView.")),
+                        () -> showView(new RoomView(services.getRoomService()))),
                 new NavItem(
                         "Reservations",
                         () -> AuthorizationService.hasPermission(Permission.MANAGE_RESERVATIONS),
-                        () -> showPlaceholder(
-                                "Reservations",
-                                "Booking creation, date updates, and cancellations will appear here in ReservationView.")),
+                        () -> showView(new ReservationView(
+                                services.getReservationService(),
+                                services.getCustomerService(),
+                                services.getRoomService()))),
                 new NavItem(
                         "Payments",
                         () -> AuthorizationService.hasPermission(Permission.RECORD_PAYMENTS)
