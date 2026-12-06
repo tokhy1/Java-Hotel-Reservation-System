@@ -1,0 +1,178 @@
+name: Build, Test, and Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Publish a GitHub Release'
+        type: boolean
+        required: true
+        default: false
+      release_tag:
+        description: 'Release tag when publishing (e.g. v1.0.0)'
+        type: string
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Resolve version metadata
+        run: |
+          $createRelease = "${{ github.event.inputs.create_release }}" -eq "true"
+          $manualTag = "${{ github.event.inputs.release_tag }}".Trim()
+
+          if ($createRelease) {
+            if (-not $manualTag) {
+              throw "release_tag is required when create_release is true."
+            }
+            $releaseTag = $manualTag
+            $shouldRelease = "true"
+          } else {
+            $releaseTag = "build-${{ github.run_number }}"
+            $shouldRelease = "false"
+          }
+
+          $releaseVersion = $releaseTag.TrimStart('v')
+          if ($releaseVersion -match '(\d+\.\d+\.\d+)') {
+            $appVersion = $Matches[1]
+          } else {
+            $appVersion = "1.0.0"
+          }
+
+          "RELEASE_TAG=$releaseTag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RELEASE_VERSION=$releaseVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "APP_VERSION=$appVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "SHOULD_RELEASE=$shouldRelease" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Run Maven tests
+        run: .\mvnw.cmd -B clean test
+
+      - name: Package JAR and runtime dependencies
+        run: |
+          .\mvnw.cmd -B -DskipTests package dependency:copy-dependencies `
+            "-DincludeScope=runtime" `
+            "-DoutputDirectory=target/jpackage-deps"
+
+      - name: Build portable Windows .exe bundle
+        run: |
+          New-Item -ItemType Directory -Force -Path "target\jpackage-input", "target\jpackage-mods", "target\dist" | Out-Null
+
+          $mainJar = Get-ChildItem "target\hotel-reservation-system-*.jar" | Select-Object -First 1
+          if (-not $mainJar) {
+            throw "Could not find built application JAR in target/."
+          }
+
+          Copy-Item $mainJar.FullName -Destination "target\jpackage-input\" -Force
+          Get-ChildItem "target\jpackage-deps\*.jar" |
+            Where-Object { $_.Name -notlike "javafx-*" } |
+            Copy-Item -Destination "target\jpackage-input\" -Force
+          Copy-Item "target\jpackage-deps\javafx-*-win.jar" -Destination "target\jpackage-mods\" -Force
+
+          jpackage `
+            --type app-image `
+            --name "HotelReservationSystem" `
+            --app-version "$env:APP_VERSION" `
+            --vendor "Team 5" `
+            --input "target\jpackage-input" `
+            --main-jar "$($mainJar.Name)" `
+            --main-class "hotel.Main" `
+            --module-path "target\jpackage-mods" `
+            --add-modules "javafx.controls,java.sql,java.logging,java.naming,java.management" `
+            --dest "target\dist"
+
+          $zipPath = "target\dist\HotelReservationSystem-$env:RELEASE_VERSION-win64.zip"
+          Compress-Archive -Path "target\dist\HotelReservationSystem" -DestinationPath $zipPath -Force
+
+      - name: Build Windows installer .exe (when WiX is available)
+        run: |
+          $wixCandidates = @()
+          if ($env:WIX) {
+            $wixCandidates += Join-Path $env:WIX "bin"
+          }
+          $wixCandidates += Get-ChildItem "C:\Program Files (x86)\WiX Toolset*\bin" -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName }
+
+          foreach ($dir in $wixCandidates) {
+            if (Test-Path $dir) {
+              $env:Path = "$dir;$env:Path"
+            }
+          }
+
+          $hasWix3 = (Get-Command candle -ErrorAction SilentlyContinue) -and (Get-Command light -ErrorAction SilentlyContinue)
+          $hasWix4 = [bool](Get-Command wix -ErrorAction SilentlyContinue)
+          if (-not ($hasWix3 -or $hasWix4)) {
+            Write-Host "WiX Toolset not found on runner; skipping installer .exe and keeping portable .zip."
+            exit 0
+          }
+
+          jpackage `
+            --type exe `
+            --name "HotelReservationSystem" `
+            --app-version "$env:APP_VERSION" `
+            --vendor "Team 5" `
+            --app-image "target\dist\HotelReservationSystem" `
+            --win-dir-chooser `
+            --win-menu `
+            --win-shortcut `
+            --win-per-user-install `
+            --dest "target\dist"
+
+          $generatedExe = Get-ChildItem "target\dist\HotelReservationSystem-*.exe" -File | Select-Object -First 1
+          if ($generatedExe) {
+            $targetExe = "target\dist\HotelReservationSystem-$env:RELEASE_VERSION-win64-setup.exe"
+            if ($generatedExe.FullName -ne (Resolve-Path $targetExe -ErrorAction SilentlyContinue)) {
+              Move-Item -Path $generatedExe.FullName -Destination $targetExe -Force
+            }
+          }
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HotelReservationSystem-${{ env.RELEASE_VERSION }}-win64
+          path: |
+            target/dist/*.zip
+            target/dist/*.exe
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: env.SHOULD_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $assets = @(Get-ChildItem "target\dist\*" -Include *.zip,*.exe -File | ForEach-Object { $_.FullName })
+          if ($assets.Count -eq 0) {
+            throw "No release assets found in target/dist/."
+          }
+
+          $exists = $false
+          gh release view "$env:RELEASE_TAG" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            $exists = $true
+          }
+
+          if ($exists) {
+            gh release upload "$env:RELEASE_TAG" @assets --clobber
+          } else {
+            gh release create "$env:RELEASE_TAG" @assets `
+              --title "Hotel Reservation System $env:RELEASE_TAG" `
+              --generate-notes
+          }
